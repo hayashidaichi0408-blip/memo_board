@@ -154,8 +154,8 @@ button{cursor:default}
 .profile-box{display:flex;align-items:center;gap:8px;border:1px solid #e0e4e9;background:#fff;border-radius:12px;padding:5px 8px 5px 5px;cursor:pointer}
 .profile-avatar{width:30px;height:30px;border-radius:50%;object-fit:cover;background:#e8ebf1;display:grid;place-items:center;font-weight:800;color:#55606d}
 .profile-text{display:grid;text-align:left;line-height:1.2}.profile-text strong{font-size:10px}.profile-text span{font-size:9px;color:#8b929c;max-width:150px;overflow:hidden;text-overflow:ellipsis}
-.profile-menu{position:absolute;right:0;top:44px;z-index:3000;background:#fff;border:1px solid #e0e4e9;border-radius:10px;box-shadow:0 14px 35px rgba(20,24,31,.16);padding:6px;min-width:170px}
-.profile-wrap{position:relative}.profile-menu button{width:100%;border:0;background:transparent;padding:9px;text-align:left;border-radius:7px;cursor:pointer}.profile-menu button:hover{background:#f1f3f6}
+.profile-menu{position:absolute;right:0;top:44px;z-index:100000;pointer-events:auto;background:#fff;border:1px solid #e0e4e9;border-radius:10px;box-shadow:0 14px 35px rgba(20,24,31,.16);padding:6px;min-width:170px}
+.profile-wrap{position:relative;z-index:100001}.profile-menu button{width:100%;border:0;background:transparent;padding:9px;text-align:left;border-radius:7px;cursor:pointer}.profile-menu button:hover{background:#f1f3f6}
 .board-menu-pop{position:absolute;right:0;bottom:38px;top:auto;z-index:3000;min-width:170px;padding:6px;background:#fff;border:1px solid #e0e4e9;border-radius:10px;box-shadow:0 14px 35px rgba(20,24,31,.16)}
 .board-menu-pop button{width:100%;border:0;background:transparent;padding:9px;text-align:left;border-radius:7px;cursor:pointer;font-size:11px}.board-menu-pop button:hover{background:#f1f3f6}
 .tile-menu{position:relative;display:flex;gap:3px}
@@ -260,7 +260,7 @@ body{background:#0f1220}
 .shape-icon-circle{border:2px solid currentColor;border-radius:50%}
 .shape-icon-ellipse{width:22px;height:15px;border:2px solid currentColor;border-radius:50%}
 .shape-icon-diamond{width:15px;height:15px;border:2px solid currentColor;transform:rotate(45deg)}
-.shape-icon-triangle{width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:18px solid currentColor}
+.shape-icon-triangle{width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:18px solid currentColor}.shape-icon-parallelogram{width:19px;height:16px;border:2px solid currentColor;transform:skew(-18deg)}.shape-icon-hexagon{width:19px;height:17px;border:2px solid currentColor;clip-path:polygon(22% 0,78% 0,100% 50%,78% 100%,22% 100%,0 50%)}.shape-icon-star{width:19px;height:19px;background:currentColor;clip-path:polygon(50% 0,61% 36%,100% 36%,68% 58%,80% 100%,50% 74%,20% 100%,32% 58%,0 36%,39% 36%)}
 .tool-menu button{display:grid!important;place-items:center!important;text-align:center!important;padding:0!important}
 .eraser-icon{display:block;width:19px;height:13px;border:2px solid currentColor;border-radius:3px;transform:rotate(-42deg);position:relative;margin:auto}
 .eraser-icon::after{content:"";position:absolute;left:4px;top:-2px;width:2px;height:13px;background:currentColor;opacity:.45;transform:rotate(42deg)}
@@ -309,5 +309,6 @@ body{background:#0f1220}
 .shape-tool-main-icon{display:block;width:18px;height:18px;border:2px solid currentColor;border-radius:2px;box-sizing:border-box}
 .text-tool-icon-only{border:0!important;width:20px;height:20px;font-size:19px}
 .text-shape-tool-icon{position:relative;display:grid;place-items:center;width:20px;height:20px;border:2px solid currentColor;border-radius:2px;box-sizing:border-box;font-weight:900;font-size:13px;line-height:1}
-.text-shape-tool-icon span{transform:translateY(-1px)}
+.text-shape-tool-icon span{transform:translateY(-1px)}.text-shape-menu{min-width:126px;grid-template-columns:repeat(3,1fr)}.text-shape-menu button{height:38px!important}.shape-item-with-text .shape-text-editor{display:grid;place-items:center;text-align:center;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;writing-mode:horizontal-tb;direction:ltr;line-height:1.35;padding:12px 18px;font-weight:800}
 .shape-controls{z-index:100002!important}
+.admin-profile-button{font-weight:800!important;color:#4f46c5!important;background:#f3f1ff!important}.admin-field{display:grid;gap:6px;margin-top:12px;font-size:11px;font-weight:700;color:#59616d}.admin-field input,.admin-field select{width:100%;height:40px;border:1px solid #dfe3e8;border-radius:9px;padding:0 10px;box-sizing:border-box;background:#fff}.admin-grant-button{background:#242b58!important;color:#fff!important;border-color:#242b58!important;text-align:center!important;font-weight:800!important}.admin-modal{max-height:80vh;overflow:auto}

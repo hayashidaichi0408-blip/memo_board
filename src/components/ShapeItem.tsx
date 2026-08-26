@@ -10,6 +10,9 @@ function shapeBody(s:BoardShape){
  if(s.kind==="circle"||s.kind==="ellipse") return <ellipse cx={s.width/2} cy={s.height/2} rx={Math.max(1,s.width/2)} ry={Math.max(1,s.height/2)} {...common}/>;
  if(s.kind==="diamond") return <polygon points={`${s.width/2},2 ${s.width-2},${s.height/2} ${s.width/2},${s.height-2} 2,${s.height/2}`} {...common}/>;
  if(s.kind==="triangle") return <polygon points={`${s.width/2},2 ${s.width-2},${s.height-2} 2,${s.height-2}`} {...common}/>;
+ if(s.kind==="parallelogram"){const skew=Math.min(s.width*0.22,Math.max(10,s.width/2-4));return <polygon points={`${skew},2 ${s.width-2},2 ${s.width-skew},${s.height-2} 2,${s.height-2}`} {...common}/>;}
+ if(s.kind==="hexagon"){const cut=Math.min(s.width*0.18,s.height*0.3);return <polygon points={`${cut},2 ${s.width-cut},2 ${s.width-2},${s.height/2} ${s.width-cut},${s.height-2} ${cut},${s.height-2} 2,${s.height/2}`} {...common}/>;}
+ if(s.kind==="star"){const cx=s.width/2,cy=s.height/2,rx=Math.max(2,s.width/2-2),ry=Math.max(2,s.height/2-2),irx=rx*.45,iry=ry*.45;const pts=Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?1:0;return `${cx+(r?irx:rx)*Math.cos(a)},${cy+(r?iry:ry)*Math.sin(a)}`}).join(" ");return <polygon points={pts} {...common}/>}
  return <rect x={0} y={0} width={Math.max(1,s.width)} height={Math.max(1,s.height)} rx={s.kind==="rounded"?18:0} {...common}/>;
 }
 

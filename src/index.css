@@ -254,8 +254,6 @@ body{background:#0f1220}
 .memo-card{overflow:visible}
 .memo-card-body{overflow:hidden}
 .board-text-controls{display:flex;align-items:center;gap:5px;max-width:min(560px,calc(100vw - 24px));flex-wrap:wrap}
-.board-text-controls .board-text-font-input{width:190px;height:30px;border:1px solid #d8deea;border-radius:8px;padding:0 8px;background:#fff;color:#343a47;font-size:11px;outline:0}
-.board-text-font-input:focus{border-color:#6674e8;box-shadow:0 0 0 3px rgba(102,116,232,.12)}
 .shape-icon{display:block;width:19px;height:19px;position:relative;margin:auto}
 .shape-icon-rectangle{border:2px solid currentColor;border-radius:2px}
 .shape-icon-rounded{border:2px solid currentColor;border-radius:6px}
@@ -268,4 +266,30 @@ body{background:#0f1220}
 .eraser-icon::after{content:"";position:absolute;left:4px;top:-2px;width:2px;height:13px;background:currentColor;opacity:.45;transform:rotate(42deg)}
 .eraser-icon::before{content:"";position:absolute;right:2px;top:2px;width:4px;height:5px;border-radius:1px;background:currentColor;opacity:.18}
 .editor-toolbar .eraser-icon{width:17px;height:11px}
-@media(max-width:800px){.home-brand-logo{width:230px;height:52px}.toolbar-brand-icon{width:30px;height:30px}.board-text-controls .board-text-font-input{width:150px}}
+
+/* Vorthink v20: explicit object layering */
+.line-item{z-index:1!important;}
+.live-line-layer{z-index:2!important;}
+.shape-item{z-index:20!important;}
+.board-image-item{z-index:30!important;}
+.memo-card{z-index:50!important;}
+.board-text-item{z-index:100000!important;}
+
+/* Text boxes keep their manually chosen frame size even when bold is toggled. */
+.board-text-content{overflow:hidden!important;}
+
+/* Three-shape palette: plain square, rounded square, freely resizable ellipse. */
+.shape-icon-rectangle{border:2px solid currentColor;border-radius:0!important;}
+.shape-icon-rounded{border:2px solid currentColor;border-radius:6px!important;}
+.shape-icon-ellipse{width:22px;height:15px;border:2px solid currentColor;border-radius:50%;}
+.text-tool-icon{display:inline-grid;place-items:center;width:18px;height:18px;border:2px solid currentColor;border-radius:3px;font-size:12px;font-weight:900;line-height:1;box-sizing:border-box;}
+
+/* Rectangle sticky-note text area and right-click color palette. */
+.shape-text-editor{position:absolute;inset:0;padding:14px 16px;z-index:3;box-sizing:border-box;outline:none;white-space:pre-wrap;overflow:auto;text-align:left;line-height:1.45;font-size:16px;cursor:text;user-select:text;}
+.shape-text-editor:empty::before{content:"ここに入力…";color:rgba(32,37,45,.42);pointer-events:none;}
+.shape-color-menu{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);z-index:100001;width:190px;padding:10px;background:#fff;border:1px solid #dfe3ea;border-radius:12px;box-shadow:0 14px 32px rgba(20,25,35,.2);}
+.shape-color-title{font-size:10px;font-weight:800;color:#59616d;margin-bottom:8px;}
+.shape-color-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;}
+.shape-color-swatch{width:24px;height:24px;border-radius:7px;border:1px solid rgba(0,0,0,.12);cursor:pointer;box-sizing:border-box;}
+.shape-color-swatch:hover{transform:scale(1.08);box-shadow:0 0 0 2px rgba(93,105,220,.18);}
+.shape-controls{z-index:100002!important;}

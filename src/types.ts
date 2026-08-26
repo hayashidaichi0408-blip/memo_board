@@ -3,10 +3,10 @@ export type Point = { x: number; y: number; pressure?: number };
 export type Stroke = { id: string; points: Point[]; color: string; width: number };
 export type BoardImage = { id: string; src: string; x: number; y: number; width: number; height: number; parentCardId?: string };
 export type ShapeKind = "rectangle" | "rounded" | "circle" | "ellipse" | "diamond" | "triangle";
-export type BoardShape = { id: string; kind: ShapeKind; x: number; y: number; width: number; height: number; fill: string; stroke: string; strokeWidth: number; rotation: number; parentCardId?: string };
+export type BoardShape = { id: string; kind: ShapeKind; x: number; y: number; width: number; height: number; fill: string; stroke: string; strokeWidth: number; rotation: number; text?: string; textColor?: string; parentCardId?: string };
 export type LineAnchor = { cardId: string; side: "top" | "right" | "bottom" | "left"; t: number };
 export type BoardLine = { id: string; points: Point[]; color: string; width: number; arrow: boolean; startAnchor?: LineAnchor; endAnchor?: LineAnchor };
-export type BoardText = { id: string; text: string; x: number; y: number; width: number; height: number; fontSize: number; color: string; bold: boolean; fontFamily?: string; parentCardId?: string };
+export type BoardText = { id: string; text: string; x: number; y: number; width: number; height: number; fontSize: number; color: string; bold: boolean; parentCardId?: string };
 export type ChildMemo = { id: string; title: string; content: string; expanded: boolean; images: string[]; strokes: Stroke[]; lineHeight?: number };
 export type MemoCard = {
   id: string; x: number; y: number; width: number; height: number; collapsedHeight: number;

@@ -30,3 +30,4 @@ export const CARD_DEFAULT_HEIGHT = 300;
 export const CARD_DEFAULT_COLLAPSED_HEIGHT = 66;
 export type ToolName = "select" | "move" | "paint" | "eraser" | "shape" | "line" | "arrow" | "text";
 export type ShortcutMap = Record<ToolName | "settings", string>;
+export type BoardPointerEvent = React.PointerEvent<Element>;

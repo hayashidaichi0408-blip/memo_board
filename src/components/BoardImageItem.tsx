@@ -1,0 +1,5 @@
+import type { BoardImage, ToolName } from "../types";
+type Props={image:BoardImage;tool:ToolName;selected:boolean;onSelect:(id:string)=>void;onDragStart:(e:React.PointerEvent<HTMLDivElement>,id:string)=>void;onResizeStart:(e:React.PointerEvent<HTMLDivElement>,id:string)=>void;onDelete:(id:string)=>void};
+export function BoardImageItem({image,tool,selected,onSelect,onDragStart,onResizeStart,onDelete}:Props){return <div className={`board-image-item ${selected?"is-selected":""}`} style={{left:image.x,top:image.y,width:image.width,height:image.height}} onPointerDown={e=>{if(tool==="select"||tool==="move")onSelect(image.id)}}>
+ <img src={image.src} alt="" draggable={false}/><div className="board-image-drag" onPointerDown={e=>{if(tool==="select"||tool==="move")onDragStart(e,image.id)}}>⠿</div><button className="board-image-delete" type="button" onPointerDown={e=>e.stopPropagation()} onClick={()=>onDelete(image.id)}>×</button><div className="board-image-resize-anchor" aria-label="画像サイズ変更" onPointerDown={e=>{if(tool==="select"||tool==="move")onResizeStart(e,image.id)}}><span/></div>
+ </div>}

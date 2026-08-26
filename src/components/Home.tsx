@@ -1,0 +1,119 @@
+import { useMemo, useState } from "react";
+import type { User } from "firebase/auth";
+import type { BoardDocument, SharedUser, SharePermission } from "../types";
+import type { UserPlanProfile } from "../entitlements";
+import { FREE_MAX_BOARDS, PREMIUM_MONTHLY_YEN, isPermanentAdmin } from "../entitlements";
+
+type SearchHit = { board: BoardDocument; cardId?: string; cardTitle?: string; snippet: string; match:"boardTitle"|"slideTitle"|"cardTitle"|"content" };
+type Props = {
+  boards: BoardDocument[]; currentUser: User; onOpen:(id:string,cardId?:string)=>void; onCreate:()=>void; onCreateSlide:(deckId:string)=>void;
+  onRename:(id:string)=>void; onRenameDeck:(deckId:string)=>void; onDelete:(id:string)=>void; onCreateFromSearch:(hits:SearchHit[],mode:"cards"|"slides")=>void;
+  onSetLabels:(deckId:string,labels:string[])=>void; onToggleBoardFavorite:(deckId:string)=>void;
+  onShare:(deckId:string,email:string,permission:SharePermission)=>Promise<{ok:boolean;message:string}>;
+  onRemoveShare:(deckId:string,uid:string)=>Promise<void>; onSignOut:()=>Promise<void>;
+  premium:boolean; planProfile:UserPlanProfile|null; planLoading:boolean;
+  onGrantPremium:(email:string,days:number)=>Promise<{ok:boolean;message:string}>;
+};
+
+function groups(boards:BoardDocument[]){
+ const map=new Map<string,BoardDocument[]>();
+ for(const b of boards){const id=b.deckId||b.id;const arr=map.get(id)||[];arr.push(b);map.set(id,arr)}
+ return [...map.entries()].map(([id,slides])=>({
+   id,name:slides[0]?.deckName||slides[0]?.name||"無題のホワイトボード",
+   favorite:slides.some(s=>s.favorite===true),
+   labels:[...new Set(slides.flatMap(s=>s.labels||[]))],
+   sharedWith:slides[0]?.sharedMembers||slides[0]?.sharedWith||[],sharedOwner:slides[0]?.sharedOwner,
+   readOnly:!!slides[0]?.readOnly,permission:slides[0]?.permission,
+   slides:[...slides].sort((a,b)=>(a.slideOrder||1)-(b.slideOrder||1))
+ }))
+}
+function textOf(c:any){return String(c.content||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}
+const permissionLabel=(p?:SharePermission)=>p==="invite"?"編集＋招待":p==="edit"?"編集":"閲覧";
+
+export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,onCreate,onCreateSlide,onRename,onRenameDeck,onDelete,onCreateFromSearch,onSetLabels,onToggleBoardFavorite,onShare,onRemoveShare,onGrantPremium,onSignOut}:Props){
+ const [query,setQuery]=useState("");
+ const [field,setField]=useState<"boardTitle"|"slideTitle"|"cardTitle"|"content">("cardTitle");
+ const [filter,setFilter]=useState<string>("all");
+ const [menu,setMenu]=useState<string|null>(null);
+ const [labelModal,setLabelModal]=useState<string|null>(null);
+ const [shareModal,setShareModal]=useState<string|null>(null);
+ const [newLabel,setNewLabel]=useState("");
+ const [shareEmail,setShareEmail]=useState("");
+ const [sharePermission,setSharePermission]=useState<SharePermission>("view");
+ const [shareMessage,setShareMessage]=useState("");
+ const [profileOpen,setProfileOpen]=useState(false);
+ const [sharedPersonQuery,setSharedPersonQuery]=useState("");
+ const [createOpen,setCreateOpen]=useState(false);
+ const [adminEmail,setAdminEmail]=useState("");
+ const [adminDays,setAdminDays]=useState("30");
+ const [adminMessage,setAdminMessage]=useState("");
+ const [adminOpen,setAdminOpen]=useState(false);
+ const deckGroups=useMemo(()=>groups(boards),[boards]);
+ const labels=useMemo(()=>[...new Set(deckGroups.flatMap(d=>d.labels))].sort(),[deckGroups]);
+ const people=useMemo(()=>{const m=new Map<string,SharedUser>();for(const d of deckGroups){if(d.sharedOwner&&d.sharedOwner.uid!==currentUser.uid)m.set(d.sharedOwner.uid,d.sharedOwner);for(const u of d.sharedWith){if(u.uid!==currentUser.uid)m.set(u.uid,u)}}return [...m.values()].sort((a,b)=>(a.displayName||a.email||"").localeCompare(b.displayName||b.email||""))},[deckGroups,currentUser.uid]);
+ const visiblePeople=useMemo(()=>{const q=sharedPersonQuery.trim().toLowerCase();if(!q)return people;return people.filter(p=>(p.email||"").toLowerCase().includes(q)||(p.displayName||"").toLowerCase().includes(q))},[people,sharedPersonQuery]);
+ const visibleDecks=useMemo(()=>deckGroups.filter(d=>{
+   if(filter==="all")return true;
+   if(filter==="favorite")return d.favorite===true;
+   if(filter.startsWith("label:"))return d.labels.includes(filter.slice(6));
+   if(filter==="shared")return d.readOnly||d.sharedWith.length>0;
+   if(filter.startsWith("person:")){const uid=filter.slice(7);return d.sharedWith.some(u=>u.uid===uid)||(d.sharedOwner?.uid===uid)}
+   return true;
+ }),[deckGroups,filter]);
+ const hits=useMemo<SearchHit[]>(()=>{
+   const q=query.trim().toLowerCase();if(!q)return[];const out:SearchHit[]=[];
+   for(const b of boards){
+    if(field==="boardTitle"){const title=b.deckName||b.name;if(title.toLowerCase().includes(q))out.push({board:b,snippet:title,match:field})}
+    else if(field==="slideTitle"){const title=b.slideTitle||"スライド1";if(title.toLowerCase().includes(q))out.push({board:b,snippet:`${b.deckName||b.name} — ${title}`,match:field})}
+    else for(const c of b.cards){const title=c.title||"無題",content=textOf(c),hay=field==="content"?content:title;if(hay.toLowerCase().includes(q))out.push({board:b,cardId:c.id,cardTitle:title,snippet:content.slice(0,120),match:field})}
+   }
+   return out;
+ },[boards,query,field]);
+ const openHit=(h:SearchHit)=>{if(h.match==="boardTitle"){const deck=deckGroups.find(d=>d.id===(h.board.deckId||h.board.id));if(deck)onOpen(deck.slides[0].id);return}onOpen(h.board.id,h.cardId)};
+ const currentLabels=(deckId:string)=>deckGroups.find(d=>d.id===deckId)?.labels||[];
+ const addLabel=(deckId:string)=>{const name=newLabel.trim();if(!name)return;onSetLabels(deckId,[...currentLabels(deckId),name]);setNewLabel("");};
+ const doShare=async(deckId:string)=>{setShareMessage("共有中…");const r=await onShare(deckId,shareEmail,sharePermission);setShareMessage(r.message);if(r.ok)setShareEmail("")};
+ const activeShares=shareModal?deckGroups.find(d=>d.id===shareModal)?.sharedWith||[]:[];
+ return <div className="home">
+   <header className="home-header">
+    <div className="home-brand"><div className="home-logo">M</div><div><div className="home-eyebrow">PERSONAL WORKSPACE</div><h1>MEMO BOARD</h1><p>考えを自由に並べて、整理して、つなげる。</p></div></div>
+    <div className="home-actions">
+      <div className={`plan-badge ${premium?"premium":"free"}`}>{premium?`PREMIUM · ¥${PREMIUM_MONTHLY_YEN}/月`:`FREE · ${Math.min(FREE_MAX_BOARDS,deckGroups.filter(d=>!d.readOnly).length)}/${FREE_MAX_BOARDS} ボード`}</div>
+      <div className="search-box-large"><select value={field} onChange={e=>setField(e.target.value as typeof field)}><option value="boardTitle">ホワイトボード</option><option value="slideTitle">ページタイトル</option><option value="cardTitle">カードタイトル</option><option value="content">内容</option></select><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="検索…"/></div>
+      <button className="primary-button" onClick={onCreate}>＋ 新しいホワイトボード</button>
+      <div className="profile-wrap"><button className="profile-box" onClick={()=>setProfileOpen(v=>!v)}><span className="profile-avatar">{currentUser.photoURL?<img src={currentUser.photoURL} alt="" style={{width:"100%",height:"100%",borderRadius:"50%",objectFit:"cover"}}/>:(currentUser.displayName||currentUser.email||"U").slice(0,1).toUpperCase()}</span><span className="profile-text"><strong>{currentUser.displayName||"ユーザー"}</strong><span>{currentUser.email||""}</span></span><span>⌄</span></button>{profileOpen&&<div className="profile-menu"><div className="profile-menu-head"><strong>Googleアカウント</strong><span>{currentUser.email||""}</span><small>{premium?`プレミアム（月¥${PREMIUM_MONTHLY_YEN}）`:`無料版（最大${FREE_MAX_BOARDS}ホワイトボード）`}</small></div><button onClick={()=>setProfileOpen(false)}>閉じる</button><button className="danger-text" onClick={onSignOut}>ログアウト</button>{isPermanentAdmin(currentUser.email)&&<button onClick={()=>{setAdminOpen(true);setProfileOpen(false);setAdminMessage("")}}>プレミアム権限を管理</button>}</div>}</div>
+    </div>
+   </header>
+   <div className="home-layout">
+    <aside className="home-sidebar">
+      <div className="home-sidebar-title">ライブラリ</div>
+      <button className={`home-sidebar-button ${filter==="all"?"active":""}`} onClick={()=>setFilter("all")}><span>▦</span> すべて <span className="count">{deckGroups.length}</span></button>
+      <button className={`home-sidebar-button ${filter==="favorite"?"active":""}`} onClick={()=>setFilter("favorite")}><span>☆</span> お気に入り</button>
+      <div className="home-sidebar-title">ラベル</div>
+      <div className="label-list">{labels.map(l=><button key={l} className={`home-sidebar-button ${filter===`label:${l}`?"active":""}`} onClick={()=>setFilter(`label:${l}`)}><span className="label-dot"/> {l}</button>)}{!labels.length&&<div className="sidebar-hint">ホワイトボードの「•••」から追加できます。</div>}</div>
+      <div className="home-sidebar-title">共有</div>
+      <button className={`home-sidebar-button ${filter==="shared"?"active":""}`} onClick={()=>setFilter("shared")}><span>♧</span> 共有中</button>
+      {filter==="shared"&&<div className="shared-person-search"><input value={sharedPersonQuery} onChange={e=>setSharedPersonQuery(e.target.value)} placeholder="共有相手のメールアドレスを検索…"/></div>}
+      {visiblePeople.map(p=><button key={p.uid} className={`home-sidebar-button ${filter===`person:${p.uid}`?"active":""}`} onClick={()=>setFilter(`person:${p.uid}`)}><span className="label-dot"/> <span className="sidebar-person">{p.displayName||p.email}</span></button>)}
+    </aside>
+    <main className="home-main">
+      {query.trim()&&<section className="home-search-results"><div className="search-results-head"><strong>検索結果 <span>{hits.length}</span>件</strong><button className="toolbar-button" disabled={!hits.length} onClick={()=>setCreateOpen(true)}>検索結果から作成</button></div>{hits.map((h,i)=><button className="home-search-hit" key={`${h.board.id}-${h.cardId||"none"}-${i}`} onClick={()=>openHit(h)}><strong>{h.match==="boardTitle"?h.board.deckName||h.board.name:h.match==="slideTitle"?h.board.slideTitle||"スライド1":h.cardTitle}</strong><span>{h.board.deckName||h.board.name}{h.match!=="boardTitle"?` — ${h.board.slideTitle||"スライド1"}${h.cardTitle?` — ${h.cardTitle}`:""}`:""}</span><small>{h.snippet}</small></button>)}{!hits.length&&<div className="library-empty">該当する項目がありません。</div>}</section>}
+      <section className="board-library">
+       {visibleDecks.map(deck=><article className="board-tile" key={deck.id} style={{zIndex:menu===deck.id?50:1}}>
+         <button className="board-preview" type="button" onClick={()=>onOpen(deck.slides[0].id)}><div className="mini-grid"/>{deck.slides[0]?.cards.slice(0,4).map(card=><div key={card.id} className={`mini-card mini-card--${card.color}`} style={{left:`${25+(card.x%130)}px`,top:`${25+(card.y%80)}px`}}>{card.title}</div>)}<span className="slide-count">{deck.readOnly?`共有 · ${permissionLabel(deck.permission)} · `:""}{deck.slides.length} スライド</span></button>
+         <div className="board-tile-footer"><div><strong>{deck.name}</strong><span>{deck.slides.length} スライド · {deck.slides.reduce((n,s)=>n+s.cards.length,0)} メモ{deck.labels.length?` · ${deck.labels.join(" / ")}`:""}</span></div><div className="tile-menu">
+           {!deck.readOnly&&<button className={`tile-favorite-button ${deck.favorite?"is-favorite":""}`} onClick={()=>onToggleBoardFavorite(deck.id)} title={deck.favorite?"お気に入りから外す":"お気に入りに追加"}>{deck.favorite?"★":"☆"}</button>}
+           <div className="tile-menu-pop-wrap"><button className="more-tile-button" onClick={()=>setMenu(v=>v===deck.id?null:deck.id)} title="その他">•••</button>{menu===deck.id&&<div className="board-menu-pop" onPointerDown={e=>e.stopPropagation()}><button disabled={deck.readOnly} onClick={()=>{setMenu(null);onRenameDeck(deck.id)}}>名前を変更</button><button disabled={deck.readOnly} onClick={()=>{setMenu(null);setLabelModal(deck.id)}}>ラベルを付ける</button><button disabled={deck.readOnly||!premium} onClick={()=>{setMenu(null);setShareModal(deck.id);setShareMessage("");setShareEmail("");setSharePermission("view")}}>{premium?"共有する":"共有する（プレミアム）"}</button><button disabled={deck.readOnly} onClick={()=>{setMenu(null);onDelete(deck.slides[0].id)}}>削除</button></div>}</div>
+         </div></div>
+       </article>)}
+       {!visibleDecks.length&&<div className="library-empty">この条件のホワイトボードはありません。</div>}
+      </section>
+      <footer className="home-footer"><span>自動保存：ON</span><span>Googleアカウント：{currentUser.displayName||currentUser.email}</span></footer>
+    </main>
+   </div>
+   {labelModal&&<div className="modal-backdrop" onPointerDown={()=>setLabelModal(null)}><div className="search-create-modal" onPointerDown={e=>e.stopPropagation()}><h3>ラベルを付ける</h3><p>既存のラベルを選択するか、新しく作成できます。</p><div className="label-picker">{labels.map(l=><button key={l} className={`label-chip ${currentLabels(labelModal).includes(l)?"active":""}`} onClick={()=>{const now=currentLabels(labelModal);onSetLabels(labelModal,now.includes(l)?now.filter(x=>x!==l):[...now,l])}}>{l}</button>)}</div><div className="share-row"><input value={newLabel} onChange={e=>setNewLabel(e.target.value)} placeholder="新しいラベル…"/><button className="toolbar-button" onClick={()=>addLabel(labelModal)}>作成</button></div><button className="secondary" onClick={()=>setLabelModal(null)}>閉じる</button></div></div>}
+   {shareModal&&<div className="modal-backdrop" onPointerDown={()=>setShareModal(null)}><div className="share-modal" onPointerDown={e=>e.stopPropagation()}><div className="share-modal-head"><div><div className="modal-eyebrow">SHARE WORKSPACE</div><h3>ホワイトボードを共有</h3><p>メールアドレスを入力して、相手に権限を設定します。</p></div><button className="modal-close" onClick={()=>setShareModal(null)}>×</button></div><div className="share-form"><label>相手のメールアドレス<input value={shareEmail} onChange={e=>setShareEmail(e.target.value)} placeholder="name@example.com" autoFocus/></label><label>権限<select value={sharePermission} onChange={e=>setSharePermission(e.target.value as SharePermission)}><option value="view">閲覧</option><option value="edit">編集</option><option value="invite">編集＋招待</option></select></label><div className="permission-help"><div><strong>閲覧</strong><span>内容を見るだけ</span></div><div><strong>編集</strong><span>カードやスライドを変更</span></div><div><strong>編集＋招待</strong><span>変更に加えて他の人を招待</span></div></div><button className="share-primary" onClick={()=>doShare(shareModal)}>この権限で共有</button>{shareMessage&&<div className={`share-message ${shareMessage.includes("しました")?"ok":"error"}`}>{shareMessage}</div>}</div><div className="share-existing"><div className="share-existing-head"><strong>現在の共有相手</strong><span>{activeShares.length}人</span></div>{activeShares.length?activeShares.map(u=><div className="share-user" key={u.uid}><span className="share-user-avatar">{u.photoURL?<img src={u.photoURL} alt=""/>:(u.displayName||u.email||"U").slice(0,1).toUpperCase()}</span><div><strong>{u.displayName||u.email}</strong><small>{u.email}</small></div><span className="permission-badge">{permissionLabel(u.permission)}</span><button onClick={()=>onRemoveShare(shareModal,u.uid)}>解除</button></div>):<div className="share-empty">まだ共有相手はいません。</div>}</div></div></div>}
+   {adminOpen&&<div className="modal-backdrop" onPointerDown={()=>setAdminOpen(false)}><div className="search-create-modal" onPointerDown={e=>e.stopPropagation()}><h3>プレミアム権限を付与</h3><p>指定したログイン済みアカウントにプレミアム機能を付与します。</p><input value={adminEmail} onChange={e=>setAdminEmail(e.target.value)} placeholder="相手のメールアドレス"/><select value={adminDays} onChange={e=>setAdminDays(e.target.value)}><option value="30">30日</option><option value="90">90日</option><option value="365">1年</option><option value="0">期限なし</option></select><button onClick={async()=>{setAdminMessage("処理中…");const r=await onGrantPremium(adminEmail,Number(adminDays));setAdminMessage(r.message);if(r.ok)setAdminEmail("")}}>付与する</button>{adminMessage&&<div className="share-message">{adminMessage}</div>}<button className="secondary" onClick={()=>setAdminOpen(false)}>閉じる</button></div></div>}
+   {createOpen&&<div className="modal-backdrop" onPointerDown={()=>setCreateOpen(false)}><div className="search-create-modal" onPointerDown={e=>e.stopPropagation()}><h3>検索結果から新しいホワイトボードを作成</h3><p>{hits.length}件の検索結果を使います。</p><button onClick={()=>{onCreateFromSearch(hits.filter(h=>h.cardId),"cards");setCreateOpen(false)}}>カードだけまとめる<br/><small>1枚のスライドに規則的に配置</small></button><button onClick={()=>{onCreateFromSearch(hits.filter(h=>h.cardId),"slides");setCreateOpen(false)}}>スライドごとまとめる<br/><small>該当カードを含むスライドを複製</small></button><button className="secondary" onClick={()=>setCreateOpen(false)}>キャンセル</button></div></div>}
+ </div>
+}

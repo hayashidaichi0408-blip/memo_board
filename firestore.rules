@@ -5,13 +5,16 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isAdmin() {
+      return signedIn() && request.auth.token.email == 'sitememo0@gmail.com';
+    }
+    function isPermanentPremiumEmail() {
       return signedIn() && request.auth.token.email == 'hayashi.daichi.0408@gmial.com';
     }
     function profileDoc(uid) {
       return get(/databases/$(database)/documents/users/$(uid)).data;
     }
     function isPremium(uid) {
-      return isAdmin() || (
+      return isAdmin() || isPermanentPremiumEmail() || (
         exists(/databases/$(database)/documents/users/$(uid)) &&
         (
           profileDoc(uid).plan == 'admin' ||

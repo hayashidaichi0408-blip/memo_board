@@ -293,3 +293,21 @@ body{background:#0f1220}
 .shape-color-swatch{width:24px;height:24px;border-radius:7px;border:1px solid rgba(0,0,0,.12);cursor:pointer;box-sizing:border-box;}
 .shape-color-swatch:hover{transform:scale(1.08);box-shadow:0 0 0 2px rgba(93,105,220,.18);}
 .shape-controls{z-index:100002!important;}
+
+/* Vorthink v21: stable stacking and direct line dragging */
+.line-item{z-index:1!important;touch-action:none}
+.line-item svg{touch-action:none;user-select:none}
+.shape-item{z-index:20!important}
+.board-image-item{z-index:30!important}
+.memo-card{z-index:50!important}
+.board-text-item{z-index:100000!important}
+.board-text-content{box-sizing:border-box;overflow:hidden!important}
+.board-text-content{font-weight:400}
+.shape-item-with-text .shape-text-editor{display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 18px;line-height:1.35;white-space:pre-wrap;overflow:hidden;word-break:break-word;font-weight:800}
+.shape-text-editor:empty::before{content:"ここに入力…";color:rgba(32,37,45,.42);pointer-events:none}
+.shape-font-size{width:48px;height:25px;border:0;border-radius:5px;padding:0 4px;background:#fff;color:#303640}
+.shape-tool-main-icon{display:block;width:18px;height:18px;border:2px solid currentColor;border-radius:2px;box-sizing:border-box}
+.text-tool-icon-only{border:0!important;width:20px;height:20px;font-size:19px}
+.text-shape-tool-icon{position:relative;display:grid;place-items:center;width:20px;height:20px;border:2px solid currentColor;border-radius:2px;box-sizing:border-box;font-weight:900;font-size:13px;line-height:1}
+.text-shape-tool-icon span{transform:translateY(-1px)}
+.shape-controls{z-index:100002!important}

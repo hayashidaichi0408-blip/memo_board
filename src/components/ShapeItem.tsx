@@ -17,34 +17,41 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
  const [colorMenu,setColorMenu]=useState(false);
  const textRef=useRef<HTMLDivElement>(null);
  const editingRef=useRef(false);
+ const lastText=useRef(shape.text||"");
  const interactive=tool==="select"||tool==="move";
- const isRectangle=shape.kind==="rectangle";
- useEffect(()=>{if(isRectangle && textRef.current && !editingRef.current && textRef.current.innerText!==shape.text) textRef.current.innerText=shape.text||"";},[shape.text,isRectangle]);
+ const hasText=shape.textMode===true;
+ useEffect(()=>{
+   if(textRef.current && !editingRef.current && lastText.current!==(shape.text||"")){
+     textRef.current.innerText=shape.text||"";
+     lastText.current=shape.text||"";
+   }
+ },[shape.text,hasText]);
  useEffect(()=>{if(!colorMenu)return;const close=()=>setColorMenu(false);window.addEventListener("pointerdown",close);return()=>window.removeEventListener("pointerdown",close)},[colorMenu]);
  return <div
-   className={`shape-item ${selected?"is-selected":""}`}
+   className={`shape-item ${selected?"is-selected":""} ${hasText?"shape-item-with-text":""}`}
    style={{left:shape.x,top:shape.y,width:shape.width,height:shape.height,transform:`rotate(${shape.rotation}deg)`}}
    onPointerDown={e=>{if(interactive)onSelect(shape.id)}}
-   onContextMenu={e=>{e.preventDefault();if(isRectangle)setColorMenu(true)}}
+   onContextMenu={e=>{e.preventDefault();setColorMenu(true)}}
  >
    <svg width="100%" height="100%" viewBox={`0 0 ${shape.width} ${shape.height}`} onPointerDown={e=>{if(interactive)onDragStart(e,shape.id)}}>{shapeBody(shape)}</svg>
-   {isRectangle&&<div
+   {hasText&&<div
      ref={textRef}
      className="shape-text-editor"
      contentEditable={interactive}
      suppressContentEditableWarning
-     style={{color:shape.textColor||"#20252d"}}
+     style={{color:shape.textColor||"#20252d",fontSize:shape.textFontSize||22,fontWeight:800}}
      onPointerDown={e=>{e.stopPropagation();if(tool==="move")e.preventDefault()}}
      onFocus={()=>{editingRef.current=true}}
      onBlur={()=>{editingRef.current=false}}
-     onInput={e=>onChange(shape.id,{text:e.currentTarget.innerText})}
+     onInput={e=>{const value=e.currentTarget.innerText;lastText.current=value;onChange(shape.id,{text:value})}}
    />}
-   {colorMenu&&isRectangle&&<div className="shape-color-menu" onPointerDown={e=>e.stopPropagation()}>
-     <div className="shape-color-title">四角形の色</div>
+   {colorMenu&&<div className="shape-color-menu" onPointerDown={e=>e.stopPropagation()}>
+     <div className="shape-color-title">{hasText?"付箋の色":"図形の色"}</div>
      <div className="shape-color-grid">{FILL_COLORS.map(c=><button key={c} type="button" className="shape-color-swatch" style={{background:c}} title={c} onClick={()=>{onChange(shape.id,{fill:c});setColorMenu(false)}}/>)}</div>
    </div>}
    {selected&&<>
      <div className="shape-controls" onPointerDown={e=>e.stopPropagation()}>
+       {hasText&&<input className="shape-font-size" title="文字サイズ" type="number" min="8" max="160" value={shape.textFontSize||22} onChange={e=>onChange(shape.id,{textFontSize:Number(e.target.value)||22})}/>} 
        <button type="button" title="削除" onClick={()=>onDelete(shape.id)}>×</button>
      </div>
      <div className="shape-resize" onPointerDown={e=>onResizeStart(e,shape.id)}/>

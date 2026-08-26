@@ -155,6 +155,15 @@ function AppInner({user}:{user:User}){
    return()=>{cancelled=true;unsubscribe?.()};
  },[user.uid,user.email,user.displayName,user.photoURL]);
  useEffect(()=>{
+   const persistLocal=()=>{
+     try{saveStore({...store,activeBoardId:editable?board?.id??null:null});}catch{}
+   };
+   const onVisibility=()=>{if(document.visibilityState==="hidden")persistLocal()};
+   window.addEventListener("pagehide",persistLocal);
+   document.addEventListener("visibilitychange",onVisibility);
+   return()=>{window.removeEventListener("pagehide",persistLocal);document.removeEventListener("visibilitychange",onVisibility)};
+ },[store,board?.id,editable]);
+ useEffect(()=>{
    saveStore({...store,activeBoardId:editable?board?.id??null:null});
    if(cloudState.current!=="ready" || !editable)return;
    const timer=window.setTimeout(()=>{

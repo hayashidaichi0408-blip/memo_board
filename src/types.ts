@@ -6,7 +6,7 @@ export type ShapeKind = "rectangle" | "rounded" | "circle" | "ellipse" | "diamon
 export type BoardShape = { id: string; kind: ShapeKind; x: number; y: number; width: number; height: number; fill: string; stroke: string; strokeWidth: number; rotation: number; parentCardId?: string };
 export type LineAnchor = { cardId: string; side: "top" | "right" | "bottom" | "left"; t: number };
 export type BoardLine = { id: string; points: Point[]; color: string; width: number; arrow: boolean; startAnchor?: LineAnchor; endAnchor?: LineAnchor };
-export type BoardText = { id: string; text: string; x: number; y: number; width: number; height: number; fontSize: number; color: string; bold: boolean; parentCardId?: string };
+export type BoardText = { id: string; text: string; x: number; y: number; width: number; height: number; fontSize: number; color: string; bold: boolean; fontFamily?: string; parentCardId?: string };
 export type ChildMemo = { id: string; title: string; content: string; expanded: boolean; images: string[]; strokes: Stroke[]; lineHeight?: number };
 export type MemoCard = {
   id: string; x: number; y: number; width: number; height: number; collapsedHeight: number;
@@ -30,4 +30,3 @@ export const CARD_DEFAULT_HEIGHT = 300;
 export const CARD_DEFAULT_COLLAPSED_HEIGHT = 66;
 export type ToolName = "select" | "move" | "paint" | "eraser" | "shape" | "line" | "arrow" | "text";
 export type ShortcutMap = Record<ToolName | "settings", string>;
-export type BoardPointerEvent = React.PointerEvent<Element>;

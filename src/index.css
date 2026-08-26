@@ -245,3 +245,27 @@ body{background:#0f1220}
 .plan-badge.premium{border-color:rgba(124,58,237,.24);background:linear-gradient(135deg,#f5f3ff,#fff);color:#6d28d9}
 .plan-badge.free{color:#475569}
 .profile-menu-head small{display:block;margin-top:6px;font-weight:700;color:#6d28d9}
+
+/* Vorthink brand + interaction fixes */
+.toolbar-brand-icon{width:36px;height:36px;object-fit:contain;border-radius:10px;flex:0 0 auto;filter:drop-shadow(0 5px 10px rgba(70,80,160,.15))}
+.home-brand-logo{width:min(310px,24vw);max-width:310px;height:64px;object-fit:contain;object-position:left center;display:block;filter:drop-shadow(0 10px 18px rgba(45,55,95,.12))}
+.auth-brand-logo{width:min(330px,72vw);height:82px;object-fit:contain;object-position:center;margin:0 auto 12px;display:block;filter:drop-shadow(0 12px 24px rgba(70,80,160,.22))}
+.card-menu{max-height:min(420px,calc(100vh - 90px));overflow:auto}
+.memo-card{overflow:visible}
+.memo-card-body{overflow:hidden}
+.board-text-controls{display:flex;align-items:center;gap:5px;max-width:min(560px,calc(100vw - 24px));flex-wrap:wrap}
+.board-text-controls .board-text-font-input{width:190px;height:30px;border:1px solid #d8deea;border-radius:8px;padding:0 8px;background:#fff;color:#343a47;font-size:11px;outline:0}
+.board-text-font-input:focus{border-color:#6674e8;box-shadow:0 0 0 3px rgba(102,116,232,.12)}
+.shape-icon{display:block;width:19px;height:19px;position:relative;margin:auto}
+.shape-icon-rectangle{border:2px solid currentColor;border-radius:2px}
+.shape-icon-rounded{border:2px solid currentColor;border-radius:6px}
+.shape-icon-circle{border:2px solid currentColor;border-radius:50%}
+.shape-icon-ellipse{width:22px;height:15px;border:2px solid currentColor;border-radius:50%}
+.shape-icon-diamond{width:15px;height:15px;border:2px solid currentColor;transform:rotate(45deg)}
+.shape-icon-triangle{width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:18px solid currentColor}
+.tool-menu button{display:grid!important;place-items:center!important;text-align:center!important;padding:0!important}
+.eraser-icon{display:block;width:19px;height:13px;border:2px solid currentColor;border-radius:3px;transform:rotate(-42deg);position:relative;margin:auto}
+.eraser-icon::after{content:"";position:absolute;left:4px;top:-2px;width:2px;height:13px;background:currentColor;opacity:.45;transform:rotate(42deg)}
+.eraser-icon::before{content:"";position:absolute;right:2px;top:2px;width:4px;height:5px;border-radius:1px;background:currentColor;opacity:.18}
+.editor-toolbar .eraser-icon{width:17px;height:11px}
+@media(max-width:800px){.home-brand-logo{width:230px;height:52px}.toolbar-brand-icon{width:30px;height:30px}.board-text-controls .board-text-font-input{width:150px}}

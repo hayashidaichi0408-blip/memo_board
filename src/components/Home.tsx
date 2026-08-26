@@ -76,7 +76,7 @@ export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,
  const activeShares=shareModal?deckGroups.find(d=>d.id===shareModal)?.sharedWith||[]:[];
  return <div className="home">
    <header className="home-header">
-    <div className="home-brand"><div className="home-logo">M</div><div><div className="home-eyebrow">PERSONAL WORKSPACE</div><h1>MEMO BOARD</h1><p>考えを自由に並べて、整理して、つなげる。</p></div></div>
+    <div className="home-brand"><img className="home-brand-logo" src="/vorthink-logo.jpeg" alt="Vorthink" /><div><div className="home-eyebrow">PERSONAL WORKSPACE</div><p>考えを自由に並べて、整理して、つなげる。</p></div></div>
     <div className="home-actions">
       <div className={`plan-badge ${premium?"premium":"free"}`}>{premium?`PREMIUM · ¥${PREMIUM_MONTHLY_YEN}/月`:`FREE · ${Math.min(FREE_MAX_BOARDS,deckGroups.filter(d=>!d.readOnly).length)}/${FREE_MAX_BOARDS} ボード`}</div>
       <div className="search-box-large"><select value={field} onChange={e=>setField(e.target.value as typeof field)}><option value="boardTitle">ホワイトボード</option><option value="slideTitle">ページタイトル</option><option value="cardTitle">カードタイトル</option><option value="content">内容</option></select><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="検索…"/></div>

@@ -5,7 +5,7 @@ service cloud.firestore {
       return request.auth != null;
     }
     function isAdmin() {
-      return signedIn() && request.auth.token.email == 'sitememo0@gmail.com';
+      return signedIn() && request.auth.token.email == 'hayashi.daichi.0408@gmial.com';
     }
     function profileDoc(uid) {
       return get(/databases/$(database)/documents/users/$(uid)).data;

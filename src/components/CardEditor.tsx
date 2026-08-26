@@ -82,8 +82,8 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
   const localPoint=(e:React.PointerEvent<SVGSVGElement>):Point=>{
     const svg=e.currentTarget;
     const r=svg.getBoundingClientRect();
-    const w=Math.max(1,svg.offsetWidth||svg.clientWidth||r.width);
-    const h=Math.max(1,svg.offsetHeight||svg.clientHeight||r.height);
+    const w=Math.max(1,r.width);
+    const h=Math.max(1,r.height);
     return {x:((e.clientX-r.left)/Math.max(.001,r.width))*w,y:((e.clientY-r.top)/Math.max(.001,r.height))*h};
   };
 

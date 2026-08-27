@@ -312,3 +312,11 @@ body{background:#0f1220}
 .text-shape-tool-icon span{transform:translateY(-1px)}.text-shape-menu{min-width:126px;grid-template-columns:repeat(3,1fr)}.text-shape-menu button{height:38px!important}.shape-item-with-text .shape-text-editor{display:grid;place-items:center;text-align:center;white-space:pre-wrap;overflow:hidden;overflow-wrap:anywhere;word-break:break-word;writing-mode:horizontal-tb;direction:ltr;line-height:1.35;padding:12px 18px;font-weight:800}
 .shape-controls{z-index:100002!important}
 .admin-profile-button{font-weight:800!important;color:#4f46c5!important;background:#f3f1ff!important}.admin-field{display:grid;gap:6px;margin-top:12px;font-size:11px;font-weight:700;color:#59616d}.admin-field input,.admin-field select{width:100%;height:40px;border:1px solid #dfe3e8;border-radius:9px;padding:0 10px;box-sizing:border-box;background:#fff}.admin-grant-button{background:#242b58!important;color:#fff!important;border-color:#242b58!important;text-align:center!important;font-weight:800!important}.admin-modal{max-height:80vh;overflow:auto}
+/* v23: profile/admin menu interaction fix. Keep the menu above every home layer. */
+.home-header{position:relative;z-index:200000!important}
+.profile-wrap{position:relative;z-index:2147483000!important}
+.profile-menu{position:fixed!important;right:24px!important;top:92px!important;z-index:2147483647!important;pointer-events:auto!important;isolation:isolate}
+.profile-menu button{position:relative;z-index:1;pointer-events:auto!important;cursor:pointer!important;user-select:none}
+.modal-backdrop{z-index:2147483646!important}
+.admin-modal{position:relative;z-index:2147483647}
+.admin-grant-button{position:relative;z-index:2;pointer-events:auto!important;cursor:pointer!important}

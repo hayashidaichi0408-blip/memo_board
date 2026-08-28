@@ -12,7 +12,11 @@ function shapeBody(s:BoardShape){
  if(s.kind==="triangle") return <polygon points={`${s.width/2},2 ${s.width-2},${s.height-2} 2,${s.height-2}`} {...common}/>;
  if(s.kind==="parallelogram"){const skew=Math.min(s.width*0.22,Math.max(10,s.width/2-4));return <polygon points={`${skew},2 ${s.width-2},2 ${s.width-skew},${s.height-2} 2,${s.height-2}`} {...common}/>;}
  if(s.kind==="hexagon"){const cut=Math.min(s.width*0.18,s.height*0.3);return <polygon points={`${cut},2 ${s.width-cut},2 ${s.width-2},${s.height/2} ${s.width-cut},${s.height-2} ${cut},${s.height-2} 2,${s.height/2}`} {...common}/>;}
- if(s.kind==="star"){const cx=s.width/2,cy=s.height/2,rx=Math.max(2,s.width/2-2),ry=Math.max(2,s.height/2-2),irx=rx*.45,iry=ry*.45;const pts=Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?1:0;return `${cx+(r?irx:rx)*Math.cos(a)},${cy+(r?iry:ry)*Math.sin(a)}`}).join(" ");return <polygon points={pts} {...common}/>}
+ if(s.kind==="star"){const cx=s.width/2,cy=s.height/2,rx=Math.max(2,s.width/2-2),ry=Math.max(2,s.height/2-2),irx=rx*.45,iry=ry*.45,pts=Array.from({length:10},(_,i)=>{const a=-Math.PI/2+i*Math.PI/5,r=i%2?1:0;return `${cx+(r?irx:rx)*Math.cos(a)},${cy+(r?iry:ry)*Math.sin(a)}`}).join(" ");return <polygon points={pts} {...common}/>}
+ if(s.kind==="pentagon"){const pts=Array.from({length:5},(_,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return `${s.width/2+(s.width/2-2)*Math.cos(a)},${s.height/2+(s.height/2-2)*Math.sin(a)}`}).join(" ");return <polygon points={pts} {...common}/>}
+ if(s.kind==="cross"){const x=s.width/3,y=s.height/3;return <polygon points={`${x},0 ${2*x},0 ${2*x},${y} ${s.width},${y} ${s.width},${2*y} ${2*x},${2*y} ${2*x},${s.height} ${x},${s.height} ${x},${2*y} 0,${2*y} 0,${y} ${x},${y}`} {...common}/>}
+ if(s.kind==="heart"){return <path d={`M ${s.width/2} ${s.height*.9} C ${s.width*.08} ${s.height*.55}, ${s.width*.08} ${s.height*.08}, ${s.width*.3} ${s.height*.08} C ${s.width*.43} ${s.height*.08}, ${s.width/2} ${s.height*.2}, ${s.width/2} ${s.height*.3} C ${s.width/2} ${s.height*.2}, ${s.width*.57} ${s.height*.08}, ${s.width*.7} ${s.height*.08} C ${s.width*.92} ${s.height*.08}, ${s.width*.92} ${s.height*.55}, ${s.width/2} ${s.height*.9} Z`} {...common}/>}
+ if(s.kind==="rightArrow"){const y=s.height/2,head=Math.min(s.width*.35,s.height*.65);return <polygon points={`0,${s.height*.3} ${s.width-head},${s.height*.3} ${s.width-head},0 ${s.width},${y} ${s.width-head},${s.height} ${s.width-head},${s.height*.7} 0,${s.height*.7}`} {...common}/>}
  return <rect x={0} y={0} width={Math.max(1,s.width)} height={Math.max(1,s.height)} rx={s.kind==="rounded"?18:0} {...common}/>;
 }
 
@@ -24,11 +28,13 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
  const interactive=tool==="select"||tool==="move";
  const hasText=shape.textMode===true;
  useEffect(()=>{
-   if(textRef.current && !editingRef.current && lastText.current!==(shape.text||"")){
-     textRef.current.innerText=shape.text||"";
-     lastText.current=shape.text||"";
+   if(textRef.current && !editingRef.current){
+     const next=shape.text||"";
+     if(textRef.current.innerText!==next){ textRef.current.innerText=next; }
+     lastText.current=next;
    }
  },[shape.text,hasText]);
+ useEffect(()=>{if(hasText && selected && textRef.current && !shape.text){requestAnimationFrame(()=>textRef.current?.focus())}},[hasText,selected,shape.id]);
  useEffect(()=>{if(!colorMenu)return;const close=()=>setColorMenu(false);window.addEventListener("pointerdown",close);return()=>window.removeEventListener("pointerdown",close)},[colorMenu]);
  return <div
    className={`shape-item ${selected?"is-selected":""} ${hasText?"shape-item-with-text":""}`}
@@ -47,6 +53,7 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
      onFocus={()=>{editingRef.current=true}}
      onBlur={()=>{editingRef.current=false}}
      onInput={e=>{const value=e.currentTarget.innerText;lastText.current=value;onChange(shape.id,{text:value})}}
+     onKeyDown={e=>{e.stopPropagation()}}
    />}
    {colorMenu&&<div className="shape-color-menu" onPointerDown={e=>e.stopPropagation()}>
      <div className="shape-color-title">{hasText?"付箋の色":"図形の色"}</div>

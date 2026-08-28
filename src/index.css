@@ -320,3 +320,178 @@ body{background:#0f1220}
 .modal-backdrop{z-index:2147483646!important}
 .admin-modal{position:relative;z-index:2147483647}
 .admin-grant-button{position:relative;z-index:2;pointer-events:auto!important;cursor:pointer!important}
+
+/* v24: distinct selection and text+shape tools */
+.select-tool-icon{display:block;width:18px;height:18px;border:2px dashed currentColor;border-radius:2px;box-sizing:border-box;position:relative}.select-tool-icon:after{content:"";position:absolute;width:6px;height:6px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;left:4px;top:3px;transform:rotate(-45deg)}
+.board.tool-select{cursor:crosshair!important}.board.tool-select *{cursor:inherit!important}.selection-marquee{border:1.5px dashed #5d7dff!important;background:rgba(93,125,255,.08)!important;box-shadow:0 0 0 1px rgba(255,255,255,.65) inset}
+.shape-text-editor{caret-color:currentColor!important;min-width:0!important;min-height:0!important}
+.shape-item-with-text .shape-text-editor{display:block!important;text-align:center!important;white-space:pre-wrap!important;overflow:auto!important}
+.shape-text-editor br{display:block!important}
+
+.tool-guide{margin:28px 0 18px;padding:22px;border:1px solid rgba(80,95,140,.12);border-radius:20px;background:rgba(255,255,255,.76);box-shadow:0 12px 30px rgba(35,45,75,.06)}.tool-guide h3{margin:0 0 14px;font-size:17px}.tool-guide-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}.tool-guide-grid>div{padding:13px;border-radius:14px;background:#f6f8fc;display:grid;gap:5px}.tool-guide-grid b{font-size:13px}.tool-guide-grid span{font-size:12px;line-height:1.55;color:#657084}
+
+
+/* Vorthink v25: theme, backgrounds, robust editing, and distinct tools */
+html[data-theme="dark"]{color-scheme:dark}
+html[data-theme="dark"] body{background:#0d111c;color:#e9edf5}
+html[data-theme="dark"] .toolbar{background:rgba(17,22,35,.92)!important;border-color:#2a3142!important;color:#e8ecf5}
+html[data-theme="dark"] .toolbar-button,html[data-theme="dark"] .back-button{background:#1c2434!important;border-color:#303a4e!important;color:#e8edf6!important}
+html[data-theme="dark"] .board-name-button,html[data-theme="dark"] .slide-name-button{color:#eef2f8}
+html[data-theme="dark"] .toolbar-separator{background:#303849}
+html[data-theme="dark"] .sidebar{background:rgba(17,22,34,.94)!important;border-color:#2a3242!important;color:#dce3ef}
+html[data-theme="dark"] .sidebar-main{color:#dce3ef} html[data-theme="dark"] .sidebar-main:hover{background:#20293a}
+html[data-theme="dark"] .memo-card{border-color:rgba(255,255,255,.12)!important}
+html[data-theme="dark"] .memo-title{color:#eef2f8}
+html[data-theme="dark"] .memo-card-header{border-color:rgba(255,255,255,.1)}
+html[data-theme="dark"] .card-editor{border-color:#343d4e;background:rgba(25,31,44,.9)}
+html[data-theme="dark"] .editor-toolbar{background:#202838;border-color:#343d4e} html[data-theme="dark"] .editor-toolbar button{color:#e8edf5}
+html[data-theme="dark"] .rich-editor{background:#171e2b;color:#e5eaf2}
+html[data-theme="dark"] .board-text-content{color:inherit}
+html[data-theme="dark"] .shape-color-menu,html[data-theme="dark"] .tool-menu,html[data-theme="dark"] .card-menu{background:#1b2230!important;border-color:#343d50!important;color:#e8edf5}
+html[data-theme="dark"] .shape-color-title,html[data-theme="dark"] .shape-color-menu button,html[data-theme="dark"] .card-menu>button{color:#e8edf5}
+html[data-theme="dark"] .statusbar{background:#121827!important;border-color:#2b3344!important;color:#aeb8c8}
+html[data-theme="dark"] .tool-guide{background:rgba(25,31,44,.78)!important;border-color:#303a4d!important;color:#e8edf5}.tool-guide-grid>div{background:#f6f8fc}.tool-guide-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.tool-guide-head select{height:34px;border:1px solid #dfe3eb;border-radius:9px;background:#fff;padding:0 9px;color:#4b5360}
+html[data-theme="dark"] .tool-guide-grid>div{background:#1c2535}.tool-guide-grid span{color:#9ba8bb}
+html[data-theme="dark"] .profile-box,html[data-theme="dark"] .home-sidebar,html[data-theme="dark"] .board-tile{background:rgba(23,29,43,.9)!important;border-color:#30394b!important;color:#e7ecf4!important}
+html[data-theme="dark"] .home{color:#e9edf5}
+html[data-theme="dark"] .home h1{background:linear-gradient(90deg,#fff,#78dfff);-webkit-background-clip:text;background-clip:text}
+html[data-theme="dark"] .home-header p,html[data-theme="dark"] .home-sidebar-title,html[data-theme="dark"] .board-tile-footer span{color:#9da8ba}
+html[data-theme="dark"] .board-preview{background:#161e2d!important}.board-preview{background:var(--surface,#edf1f8)!important}
+html[data-theme="dark"] .home-sidebar-button{color:#d8dfeb} html[data-theme="dark"] .home-sidebar-button.active{color:#8ea0ff!important}
+html[data-theme="dark"] .search-box-large select,html[data-theme="dark"] .search-box-large input{background:#1a2231;color:#e7edf7;border-color:#354055}
+html[data-theme="dark"] .profile-menu{background:#1a2231!important;border-color:#354055!important;color:#e8edf5!important}
+html[data-theme="dark"] .profile-menu button{color:#e8edf5}
+html[data-theme="dark"] .settings-panel,html[data-theme="dark"] .search-create-modal,html[data-theme="dark"] .share-modal{background:#182130!important;color:#e8edf5!important;border-color:#354055!important}
+html[data-theme="dark"] .settings-panel input,html[data-theme="dark"] .settings-panel select,html[data-theme="dark"] .settings-panel button{color:#e8edf5}
+html[data-theme="dark"] .settings-panel .secondary-button,html[data-theme="dark"] .settings-panel .shortcut-key{background:#202a3b;border-color:#3a465b}
+
+/* Home backgrounds */
+.home{position:relative}
+html[data-home-bg="soft-grid"] .home{background:radial-gradient(circle at 8% 0%,rgba(91,99,232,.12),transparent 25%),radial-gradient(circle at 92% 5%,rgba(0,190,255,.1),transparent 25%),#f5f7fb}
+html[data-home-bg="soft-grid"] .home:before{background-image:linear-gradient(rgba(91,99,232,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(91,99,232,.05) 1px,transparent 1px);background-size:34px 34px}
+html[data-home-bg="aurora"] .home{background:radial-gradient(circle at 10% 10%,rgba(90,112,255,.3),transparent 30%),radial-gradient(circle at 90% 20%,rgba(0,220,255,.22),transparent 28%),radial-gradient(circle at 50% 100%,rgba(185,105,255,.2),transparent 35%),#eef2ff}
+html[data-home-bg="paper"] .home{background:radial-gradient(circle at 30% 10%,rgba(255,255,255,.9),transparent 35%),#ece8df}
+html[data-home-bg="paper"] .home:before{background-image:radial-gradient(rgba(90,78,60,.08) .8px,transparent .8px);background-size:8px 8px;opacity:.35}
+html[data-home-bg="dots"] .home{background:#f7f8fb}html[data-home-bg="dots"] .home:before{background-image:radial-gradient(rgba(91,99,232,.14) 1px,transparent 1px);background-size:22px 22px;mask-image:none}
+html[data-home-bg="plain"] .home{background:#f7f8fa}html[data-home-bg="plain"] .home:before{display:none}
+html[data-theme="dark"][data-home-bg="soft-grid"] .home{background:radial-gradient(circle at 8% 0%,rgba(92,103,255,.22),transparent 25%),radial-gradient(circle at 92% 5%,rgba(0,190,255,.13),transparent 25%),#0f1523}
+html[data-theme="dark"][data-home-bg="aurora"] .home{background:radial-gradient(circle at 15% 10%,rgba(93,93,255,.35),transparent 32%),radial-gradient(circle at 85% 15%,rgba(0,220,255,.2),transparent 30%),#0b1220}
+html[data-theme="dark"][data-home-bg="paper"] .home{background:#1b1a19}html[data-theme="dark"][data-home-bg="dots"] .home{background:#111827}html[data-theme="dark"][data-home-bg="plain"] .home{background:#0f141d}
+
+/* Board backgrounds */
+.board-host{background:var(--board-color,#eef1f5)!important;position:relative}
+.board-host:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0}
+.board-host .board-area{position:relative;z-index:1}
+.board-bg-soft-grid:before{background-image:linear-gradient(rgba(110,123,150,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(110,123,150,.10) 1px,transparent 1px);background-size:36px 36px}
+.board-bg-aurora:before{background:radial-gradient(circle at 20% 10%,rgba(97,115,255,.2),transparent 28%),radial-gradient(circle at 80% 15%,rgba(0,205,255,.14),transparent 30%),radial-gradient(circle at 50% 90%,rgba(180,100,255,.12),transparent 34%)}
+.board-bg-paper:before{background-image:radial-gradient(rgba(100,90,70,.08) .8px,transparent .8px);background-size:8px 8px;opacity:.45}
+.board-bg-dots:before{background-image:radial-gradient(rgba(92,105,145,.20) 1px,transparent 1px);background-size:22px 22px}
+.board-bg-plain:before{display:none}
+html[data-theme="dark"] .board-bg-soft-grid:before{background-image:linear-gradient(rgba(180,195,220,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(180,195,220,.08) 1px,transparent 1px)}
+html[data-theme="dark"] .board-bg-aurora:before{background:radial-gradient(circle at 20% 10%,rgba(90,100,255,.24),transparent 28%),radial-gradient(circle at 80% 15%,rgba(0,205,255,.12),transparent 30%),radial-gradient(circle at 50% 90%,rgba(180,100,255,.10),transparent 34%)}
+html[data-theme="dark"] .board-bg-paper:before{background-image:radial-gradient(rgba(230,220,200,.07) .8px,transparent .8px)}
+html[data-theme="dark"] .board-bg-dots:before{background-image:radial-gradient(rgba(180,195,220,.14) 1px,transparent 1px)}
+
+/* Transparent Vorthink branding */
+.toolbar-brand-icon{background:transparent!important;object-fit:contain}
+.home-brand-logo,.auth-brand-logo{background:transparent!important;object-fit:contain}
+
+/* Text+shape editor: centered multiline text, bold, fixed frame */
+.shape-item-with-text .shape-text-editor{display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:pre-wrap!important;overflow:hidden!important;overflow-wrap:anywhere!important;word-break:break-word!important;writing-mode:horizontal-tb!important;direction:ltr!important;line-height:1.3!important;font-weight:800!important;box-sizing:border-box!important}
+.shape-text-editor{caret-color:currentColor!important}
+.shape-text-editor:empty:before{content:"ここに入力…";color:rgba(32,37,45,.4);pointer-events:none}
+html[data-theme="dark"] .shape-text-editor:empty:before{color:rgba(235,240,250,.38)}
+
+/* Bigger, cleaner arrow head and no transition-induced lag on lines */
+.line-item,.line-item svg{transition:none!important;animation:none!important}
+.line-item svg{overflow:visible;pointer-events:auto}
+
+/* Distinct T+shape and shape-only menus */
+.text-shape-dropdown{position:relative}.text-shape-menu{min-width:138px!important;display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:4px!important}.text-shape-menu button{width:40px!important;height:40px!important}
+.shape-tool-main-icon{width:20px!important;height:20px!important;border:2px solid currentColor!important;border-radius:2px!important}
+.select-tool-icon{width:20px!important;height:20px!important;border:2px dashed currentColor!important}
+.selection-marquee{border:2px dashed #657cff!important;background:rgba(101,124,255,.10)!important;box-shadow:0 0 0 1px rgba(255,255,255,.5) inset!important}
+
+/* Settings choices */
+.theme-switch-row,.background-presets{display:flex;flex-wrap:wrap;gap:8px}.theme-switch-row button,.background-presets button{height:36px;padding:0 12px;border:1px solid #dce2eb;border-radius:9px;background:#fff;color:#4a5260;cursor:pointer}.active-setting-choice{border-color:#6674ee!important;background:#eef0ff!important;color:#4d59d4!important;font-weight:800}
+html[data-theme="dark"] .theme-switch-row button,html[data-theme="dark"] .background-presets button{background:#202a3b;border-color:#3a465b;color:#e8edf5}html[data-theme="dark"] .active-setting-choice{background:#30396b!important;color:#aeb8ff!important;border-color:#7180ff!important}
+
+/* Shape palette expansion */
+.shape-icon-pentagon{width:19px;height:19px;border:2px solid currentColor;clip-path:polygon(50% 0,100% 38%,81% 100%,19% 100%,0 38%)}
+.shape-icon-cross{width:19px;height:19px;background:currentColor;clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)}
+.shape-icon-heart{width:19px;height:17px;background:currentColor;clip-path:path("M 9.5 17 C 2 12 0 8 2 4 C 4 1 8 2 9.5 5 C 11 2 15 1 17 4 C 19 8 17 12 9.5 17 Z")}
+.shape-icon-rightArrow{width:20px;height:17px;background:currentColor;clip-path:polygon(0 30%,60% 30%,60% 0,100% 50%,60% 100%,60% 70%,0 70%)}
+
+/* Vorthink v26 FINAL: authoritative theme/background layer */
+html,body,#root{width:100%;height:100%;margin:0}
+html{color-scheme:light}
+body{overflow:hidden;background:#f5f7fb;color:#202432}
+
+/* Home theme */
+.home{min-height:100%;box-sizing:border-box;color:#202432!important}
+.home-brand-logo{width:min(360px,30vw)!important;height:70px!important;object-fit:contain!important;object-position:left center!important;background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-theme="dark"] .home{color:#edf2fb!important;background:#0d1422!important}
+html[data-theme="dark"] .home h1{color:#f4f7ff!important}
+html[data-theme="dark"] .home .home-brand-logo{filter:drop-shadow(0 8px 18px rgba(0,220,255,.12))}
+html[data-theme="light"] .home .home-brand-logo{filter:drop-shadow(0 8px 18px rgba(20,30,50,.10))}
+
+/* Home background presets — these are deliberately high-specificity and work in both modes. */
+html[data-home-bg="soft-grid"] .home{background-color:#f5f7fb!important;background-image:linear-gradient(rgba(91,99,232,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(91,99,232,.055) 1px,transparent 1px),radial-gradient(circle at 8% 0%,rgba(91,99,232,.10),transparent 25%),radial-gradient(circle at 92% 5%,rgba(0,190,255,.08),transparent 25%)!important;background-size:34px 34px,34px 34px,auto,auto!important}
+html[data-home-bg="aurora"] .home{background-color:#edf1ff!important;background-image:radial-gradient(circle at 12% 12%,rgba(91,111,255,.34),transparent 30%),radial-gradient(circle at 88% 16%,rgba(0,215,255,.24),transparent 29%),radial-gradient(circle at 52% 96%,rgba(185,105,255,.20),transparent 35%)!important}
+html[data-home-bg="paper"] .home{background-color:#ece8df!important;background-image:radial-gradient(rgba(85,75,60,.075) .8px,transparent .8px),radial-gradient(circle at 30% 10%,rgba(255,255,255,.8),transparent 38%)!important;background-size:8px 8px,auto!important}
+html[data-home-bg="dots"] .home{background-color:#f7f8fb!important;background-image:radial-gradient(rgba(91,99,232,.18) 1.1px,transparent 1.1px)!important;background-size:22px 22px!important}
+html[data-home-bg="plain"] .home{background-color:#f7f8fa!important;background-image:none!important}
+html[data-theme="dark"][data-home-bg="soft-grid"] .home{background-color:#0d1422!important;background-image:linear-gradient(rgba(150,175,220,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(150,175,220,.075) 1px,transparent 1px),radial-gradient(circle at 8% 0%,rgba(92,103,255,.20),transparent 25%),radial-gradient(circle at 92% 5%,rgba(0,190,255,.11),transparent 25%)!important;background-size:34px 34px,34px 34px,auto,auto!important}
+html[data-theme="dark"][data-home-bg="aurora"] .home{background-color:#09111f!important;background-image:radial-gradient(circle at 15% 10%,rgba(93,93,255,.34),transparent 32%),radial-gradient(circle at 85% 15%,rgba(0,220,255,.20),transparent 30%),radial-gradient(circle at 50% 90%,rgba(180,100,255,.13),transparent 34%)!important}
+html[data-theme="dark"][data-home-bg="paper"] .home{background-color:#1b1a19!important;background-image:radial-gradient(rgba(230,220,200,.07) .8px,transparent .8px)!important;background-size:8px 8px!important}
+html[data-theme="dark"][data-home-bg="dots"] .home{background-color:#111827!important;background-image:radial-gradient(rgba(180,195,220,.16) 1px,transparent 1px)!important;background-size:22px 22px!important}
+html[data-theme="dark"][data-home-bg="plain"] .home{background-color:#0f141d!important;background-image:none!important}
+
+/* Home controls remain readable/clickable in either theme. */
+html[data-theme="dark"] .home .search-box-large,
+html[data-theme="dark"] .home .search-box-large select,
+html[data-theme="dark"] .home .search-box-large input{background:#182131!important;color:#edf2fb!important;border-color:#354157!important}
+html[data-theme="dark"] .home .home-sidebar{background:rgba(20,28,43,.92)!important;color:#e9eef7!important;border-color:#303c51!important}
+html[data-theme="dark"] .home .board-tile{background:#182131!important;color:#edf2fb!important;border-color:#303c51!important}
+html[data-theme="dark"] .home .board-tile-footer{border-color:#2d374a!important}
+html[data-theme="dark"] .home .tool-guide{background:rgba(20,28,43,.88)!important;color:#e9eef7!important;border-color:#303c51!important}
+html[data-theme="dark"] .home .tool-guide-grid>div{background:#1b2638!important;color:#e9eef7!important}
+html[data-theme="dark"] .home .profile-box{background:#182131!important;color:#edf2fb!important;border-color:#354157!important}
+html[data-theme="dark"] .home .profile-menu{background:#182131!important;color:#edf2fb!important;border-color:#354157!important}
+
+/* Whiteboard background must actually show through the canvas element. */
+.board-host{background:var(--board-color,#eef1f5)!important}
+.board-host .board{background:transparent!important}
+html[data-theme="dark"] .board-host{color:#e9eef7}
+html[data-theme="dark"] .board-host .board{background:transparent!important}
+
+/* Board background presets */
+.board-bg-soft-grid{background-color:var(--board-color,#eef1f5)!important}
+.board-bg-aurora{background-color:var(--board-color,#eef1f5)!important}
+.board-bg-paper{background-color:var(--board-color,#eef1f5)!important}
+.board-bg-dots{background-color:var(--board-color,#eef1f5)!important}
+.board-bg-plain{background-color:var(--board-color,#eef1f5)!important}
+
+/* Correct selection-tool visual and marquee */
+.select-tool-icon{width:20px!important;height:20px!important;border:2px dashed currentColor!important;border-radius:3px!important;position:relative!important;box-sizing:border-box!important}
+.select-tool-icon:after{content:""!important;position:absolute!important;width:7px!important;height:7px!important;border:0!important;border-right:2px solid currentColor!important;border-bottom:2px solid currentColor!important;left:5px!important;top:4px!important;transform:rotate(45deg)!important}
+.selection-marquee{position:absolute!important;pointer-events:none!important;border:2px dashed #657cff!important;background:rgba(101,124,255,.10)!important;box-sizing:border-box!important;z-index:1000000!important}
+
+/* Arrow marker is visibly larger and the path stops at its tip. */
+.line-item svg{overflow:visible!important}
+.line-item marker path{vector-effect:non-scaling-stroke}
+
+/* Brand icon is a cut-out, not a square image. */
+.toolbar-brand-icon{width:38px!important;height:38px!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;object-fit:contain!important;filter:drop-shadow(0 4px 10px rgba(0,170,220,.16))!important}
+.auth-brand-icon{width:92px;height:92px;display:block;margin:0 auto 18px;object-fit:contain;border-radius:0;background:transparent;filter:drop-shadow(0 10px 25px rgba(0,200,240,.18))}
+
+/* Settings panel: make appearance/background choices unmistakable. */
+.settings-panel{max-height:min(860px,calc(100vh - 24px));overflow:auto}
+.theme-switch-row button,.background-presets button{cursor:pointer!important;user-select:none}
+.theme-switch-row button:hover,.background-presets button:hover{border-color:#6674ee!important;transform:translateY(-1px)}
+html[data-theme="dark"] .settings-panel{background:#182131!important;color:#edf2fb!important;border-color:#354157!important}
+html[data-theme="dark"] .settings-section{border-color:#2d374a!important}
+html[data-theme="dark"] .settings-section h3{color:#cbd5e5!important}
+
+/* Prevent accidental transition lag on selectable objects. */
+.line-item,.line-item svg,.selection-marquee{transition:none!important;animation:none!important}

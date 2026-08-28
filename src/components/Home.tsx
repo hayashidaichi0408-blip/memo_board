@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { User } from "firebase/auth";
-import type { BoardDocument, SharedUser, SharePermission } from "../types";
+import type { BoardDocument, SharedUser, SharePermission, ThemeMode, BackgroundPreset } from "../types";
 import type { UserPlanProfile } from "../entitlements";
 import { FREE_MAX_BOARDS, PREMIUM_MONTHLY_YEN, isPermanentAdmin } from "../entitlements";
 
@@ -13,6 +13,7 @@ type Props = {
   onRemoveShare:(deckId:string,uid:string)=>Promise<void>; onSignOut:()=>Promise<void>;
   premium:boolean; planProfile:UserPlanProfile|null; planLoading:boolean;
   onGrantPremium:(email:string,days:number)=>Promise<{ok:boolean;message:string}>;
+  theme:ThemeMode; onToggleTheme:()=>void; homeBackground:BackgroundPreset; onHomeBackgroundChange:(p:BackgroundPreset)=>void;
 };
 
 function groups(boards:BoardDocument[]){
@@ -30,7 +31,7 @@ function groups(boards:BoardDocument[]){
 function textOf(c:any){return String(c.content||"").replace(/<[^>]+>/g," ").replace(/\s+/g," ").trim()}
 const permissionLabel=(p?:SharePermission)=>p==="invite"?"編集＋招待":p==="edit"?"編集":"閲覧";
 
-export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,onCreate,onCreateSlide,onRename,onRenameDeck,onDelete,onCreateFromSearch,onSetLabels,onToggleBoardFavorite,onShare,onRemoveShare,onGrantPremium,onSignOut}:Props){
+export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,onCreate,onCreateSlide,onRename,onRenameDeck,onDelete,onCreateFromSearch,onSetLabels,onToggleBoardFavorite,onShare,onRemoveShare,onGrantPremium,onSignOut,theme,onToggleTheme,homeBackground,onHomeBackgroundChange}:Props){
  const [query,setQuery]=useState("");
  const [field,setField]=useState<"boardTitle"|"slideTitle"|"cardTitle"|"content">("cardTitle");
  const [filter,setFilter]=useState<string>("all");
@@ -76,11 +77,11 @@ export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,
  const activeShares=shareModal?deckGroups.find(d=>d.id===shareModal)?.sharedWith||[]:[];
  return <div className="home">
    <header className="home-header">
-    <div className="home-brand"><img className="home-brand-logo" src="/vorthink-logo.jpeg" alt="Vorthink" /><div><div className="home-eyebrow">PERSONAL WORKSPACE</div><p>考えを自由に並べて、整理して、つなげる。</p></div></div>
+    <div className="home-brand"><img className="home-brand-logo" src={theme==="dark"?"/vorthink-logo-dark.png":"/vorthink-logo-light.png"} alt="Vorthink" /><div><div className="home-eyebrow">PERSONAL WORKSPACE</div><p>考えを自由に並べて、整理して、つなげる。</p></div></div>
     <div className="home-actions">
       <div className={`plan-badge ${premium?"premium":"free"}`}>{premium?`PREMIUM · ¥${PREMIUM_MONTHLY_YEN}/月`:`FREE · ${Math.min(FREE_MAX_BOARDS,deckGroups.filter(d=>!d.readOnly).length)}/${FREE_MAX_BOARDS} ボード`}</div>
       <div className="search-box-large"><select value={field} onChange={e=>setField(e.target.value as typeof field)}><option value="boardTitle">ホワイトボード</option><option value="slideTitle">ページタイトル</option><option value="cardTitle">カードタイトル</option><option value="content">内容</option></select><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="検索…"/></div>
-      <button className="primary-button" onClick={onCreate}>＋ 新しいホワイトボード</button>
+      <button className="toolbar-button" title={theme==="dark"?"ライトモード":"ダークモード"} onClick={onToggleTheme}>{theme==="dark"?"☀":"☾"}</button><button className="primary-button" onClick={onCreate}>＋ 新しいホワイトボード</button>
       <div className="profile-wrap"><button type="button" className="profile-box" onMouseDown={e=>{e.preventDefault();e.stopPropagation();setProfileOpen(v=>!v)}}><span className="profile-avatar">{currentUser.photoURL?<img src={currentUser.photoURL} alt="" style={{width:"100%",height:"100%",borderRadius:"50%",objectFit:"cover"}}/>:(currentUser.displayName||currentUser.email||"U").slice(0,1).toUpperCase()}</span><span className="profile-text"><strong>{currentUser.displayName||"ユーザー"}</strong><span>{currentUser.email||""}</span></span><span>⌄</span></button>{profileOpen&&<div className="profile-menu" role="menu"><div className="profile-menu-head"><strong>Googleアカウント</strong><span>{currentUser.email||""}</span><small>{premium?`プレミアム（月¥${PREMIUM_MONTHLY_YEN}）`:`無料版（最大${FREE_MAX_BOARDS}ホワイトボード）`}</small></div><button type="button" onMouseDown={e=>{e.preventDefault();e.stopPropagation();setProfileOpen(false)}}>閉じる</button><button type="button" className="danger-text" onMouseDown={e=>{e.preventDefault();e.stopPropagation();void onSignOut()}}>ログアウト</button>{isPermanentAdmin(currentUser.email)&&<button type="button" className="admin-profile-button" onMouseDown={e=>{e.preventDefault();e.stopPropagation();setAdminOpen(true);setProfileOpen(false);setAdminMessage("")}}>⚡ 管理者：プレミアム権限を付与</button>}</div>}</div>
     </div>
    </header>
@@ -108,6 +109,7 @@ export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,
        </article>)}
        {!visibleDecks.length&&<div className="library-empty">この条件のホワイトボードはありません。</div>}
       </section>
+      <section className="tool-guide"><div className="tool-guide-head"><h3>ツールの使い方</h3><select aria-label="ホーム背景" value={homeBackground} onChange={e=>onHomeBackgroundChange(e.target.value as BackgroundPreset)}><option value="soft-grid">背景：ソフトグリッド</option><option value="aurora">背景：オーロラ</option><option value="paper">背景：ペーパー</option><option value="dots">背景：ドット</option><option value="plain">背景：無地</option></select></div><div className="tool-guide-grid"><div><b>選択</b><span>破線の枠で囲んで複数選択。選択したものをまとめて移動できます。</span></div><div><b>移動</b><span>キャンバスをドラッグして表示位置を移動します。</span></div><div><b>T</b><span>自由な位置にテキストを配置します。</span></div><div><b>T＋図形</b><span>文字入力できる長方形・角丸長方形・円を作成します。</span></div><div><b>図形</b><span>テキストなしの各種図形を配置します。右下から縦横を自由に変更できます。</span></div><div><b>線・矢印</b><span>クリックで点を追加し、Enterで確定します。カードに近づけると追従します。</span></div><div><b>ペイント・消しゴム</b><span>キャンバス上に描画・削除します。</span></div></div></section>
       <footer className="home-footer"><span>自動保存：ON</span><span>Googleアカウント：{currentUser.displayName||currentUser.email}</span></footer>
     </main>
    </div>

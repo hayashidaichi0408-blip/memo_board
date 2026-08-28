@@ -24,7 +24,7 @@ export function AuthGate({ children }: Props) {
 
   if (loading) return <div className="auth-screen"><div className="auth-card">ログイン状態を確認しています…</div></div>;
   if (!user) return <div className="auth-screen"><div className="auth-card">
-    <img className="auth-brand-logo" src="/vorthink-logo.jpeg" alt="Vorthink" />
+    <img className="auth-brand-icon" src="/vorthink-icon.png" alt="Vorthink" />
     <p className="auth-muted">Googleアカウントでログインすると、ホワイトボードをアカウントごとに保存できます。</p>
     {error && <div className="auth-error">{error}</div>}
     <button className="auth-submit" type="button" onClick={login}>G　Googleでログイン</button>

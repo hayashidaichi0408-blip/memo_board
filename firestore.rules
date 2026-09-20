@@ -1,0 +1,87 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'sitememo0@gmail.com';
+    }
+    function isPermanentPremiumEmail() {
+      return signedIn() && request.auth.token.email == 'hayashi.daichi.0408@gmial.com';
+    }
+    function profileDoc(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data;
+    }
+    function isPremium(uid) {
+      return isAdmin() || isPermanentPremiumEmail() || (
+        exists(/databases/$(database)/documents/users/$(uid)) &&
+        (
+          profileDoc(uid).plan == 'admin' ||
+          (profileDoc(uid).plan == 'premium' &&
+            (!('premiumUntil' in profileDoc(uid)) || profileDoc(uid).premiumUntil == null || profileDoc(uid).premiumUntil > request.time.toMillis()))
+        )
+      );
+    }
+    function freeStoreShapeIsValid() {
+      return request.resource.data.store.boards.size() <= 3;
+    }
+
+    match /users/{userId} {
+      allow read: if signedIn() && (request.auth.uid == userId || isAdmin());
+      // Plan/expiry cannot be self-assigned. Only the permanent administrator can grant it.
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /users/{userId}/app/{docId} {
+      allow read: if signedIn() && request.auth.uid == userId;
+      // Free users may save their normal three-board workspace. Premium/admin users may save everything.
+      // A downgraded user's older premium boards remain readable in the client; UI marks boards after
+      // the first three as read-only. The server additionally prevents a free account from creating
+      // a fourth board from scratch.
+      allow create, update: if signedIn() && request.auth.uid == userId
+        && (isPremium(userId) || freeStoreShapeIsValid());
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Recipient-side shared workspace manifest.
+    match /users/{userId}/sharedBoards/{boardId} {
+      allow read: if signedIn() && (request.auth.uid == userId || resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && isPremium(request.auth.uid);
+      allow update: if signedIn()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && (request.auth.uid == userId || resource.data.ownerUid == request.auth.uid)
+        && (request.auth.uid != resource.data.ownerUid || isPremium(request.auth.uid));
+      allow delete: if signedIn() && (request.auth.uid == userId || resource.data.ownerUid == request.auth.uid);
+    }
+
+    match /users/{userId}/sharedBoards/{boardId}/slides/{slideId} {
+      allow read: if signedIn() && (request.auth.uid == userId || resource.data.ownerUid == request.auth.uid);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && isPremium(request.auth.uid);
+      allow update: if signedIn()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && (request.auth.uid == userId || resource.data.ownerUid == request.auth.uid)
+        && (request.auth.uid == resource.data.ownerUid ? isPremium(request.auth.uid) : resource.data.permission in ['edit', 'invite']);
+      allow delete: if signedIn() && (request.auth.uid == userId || resource.data.ownerUid == request.auth.uid);
+    }
+
+    match /boardShares/{boardId} {
+      allow read: if signedIn() && (request.auth.uid == resource.data.ownerUid || request.auth.uid in resource.data.memberUids);
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid && isPremium(request.auth.uid);
+      allow update: if signedIn()
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && (request.auth.uid == resource.data.ownerUid || (request.auth.uid in resource.data.memberUids && resource.data.memberPermissions[request.auth.uid] == 'invite'))
+        && (request.auth.uid == resource.data.ownerUid ? isPremium(request.auth.uid) : true);
+      allow delete: if signedIn() && request.auth.uid == resource.data.ownerUid && isPremium(request.auth.uid);
+    }
+
+    match /userDirectory/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid;
+    }
+    match /emailDirectory/{email} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+  }
+}

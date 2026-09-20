@@ -1,157 +1,48 @@
-import {
-  CARD_DEFAULT_COLLAPSED_HEIGHT,
-  CARD_DEFAULT_EXPANDED_HEIGHT,
-  CARD_DEFAULT_WIDTH,
-  CARD_MIN_HEIGHT,
-  CARD_MIN_WIDTH,
-  type MemoCard,
-} from "./types";
+import type { AppStore, BoardDocument, BoardImage, BoardShape, ChildMemo, MemoCard, Point, Stroke } from "./types";
+import { CARD_DEFAULT_COLLAPSED_HEIGHT, CARD_DEFAULT_HEIGHT, CARD_DEFAULT_WIDTH, CARD_MIN_HEIGHT, CARD_MIN_WIDTH } from "./types";
+export const STORAGE_KEY = "memo-board-v5-store";
+export const SHORTCUT_KEY = "memo-board-shortcuts-v1";
+export const THEME_KEY = "vorthink-theme-v1";
+export const HOME_BG_KEY = "vorthink-home-bg-v1";
+export function makeId(prefix="id") { return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`; }
+export function createChild(overrides: Partial<ChildMemo> = {}): ChildMemo { return { id: makeId("child"), title:"小メモ", content:"", expanded:false, images:[], strokes:[], lineHeight:1.35, ...overrides }; }
+export function createCard(x=0,y=0,overrides:Partial<MemoCard>={}):MemoCard { return { id:makeId("card"), x,y,width:CARD_DEFAULT_WIDTH,height:CARD_DEFAULT_HEIGHT,collapsedHeight:CARD_DEFAULT_COLLAPSED_HEIGHT,title:"新しいメモ",content:"",collapsed:false,color:"white",zIndex:1,favorite:false,children:[],images:[],strokes:[],lineHeight:1.2,...overrides }; }
+export function createDefaultBoard():BoardDocument { const id=makeId("board"), deckId=makeId("deck"); return { id,name:"最初のホワイトボード",deckId,deckName:"最初のホワイトボード",slideTitle:"スライド1",slideOrder:1,createdAt:Date.now(),cards:[createCard(80,70,{title:"最初のアイデア",content:"",width:430,height:330}),createCard(620,430,{title:"次のメモ",content:"<p>カードは自由な場所に置けます。</p>",width:340,height:230})],boardStrokes:[],boardImages:[],viewport:{x:160,y:90,zoom:1},showGrid:true,boardShapes:[],boardLines:[],boardTexts:[],backgroundColor:"#eef1f5",backgroundPreset:"plain",updatedAt:Date.now(),labels:[],sharedWith:[]}; }
+export function defaultStore():AppStore { const b=createDefaultBoard(); return {activeBoardId:null,boards:[b]}; }
+function migrateBoard(b: any): BoardDocument { const deckId=typeof b.deckId==="string"?b.deckId:(typeof b.id==="string"?`deck-${b.id}`:makeId("deck")); const deckName=typeof b.deckName==="string"?b.deckName:(typeof b.name==="string"?b.name:"無題のホワイトボード"); const slideTitle=typeof b.slideTitle==="string"?b.slideTitle:"スライド1"; return {...b, createdAt:typeof b.createdAt==="number"?b.createdAt:(typeof b.updatedAt==="number"?b.updatedAt:Date.now()), ownerUid:typeof b.ownerUid==="string"?b.ownerUid:undefined, labels:Array.isArray(b.labels)?b.labels.filter((x:any)=>typeof x==="string"):[], sharedWith:Array.isArray(b.sharedWith)?b.sharedWith.filter((x:any)=>x&&typeof x.uid==="string"&&typeof x.email==="string"):[], deckId,deckName,slideTitle,slideOrder:typeof b.slideOrder==="number"?b.slideOrder:1, boardImages:Array.isArray(b.boardImages)?b.boardImages:[], boardShapes:Array.isArray(b.boardShapes)?b.boardShapes:[], boardLines:Array.isArray(b.boardLines)?b.boardLines:[], boardTexts:Array.isArray(b.boardTexts)?b.boardTexts:[], backgroundColor:typeof b.backgroundColor==="string"?b.backgroundColor:"#eef1f5", backgroundPreset:(b.backgroundPreset==="aurora"||b.backgroundPreset==="paper"||b.backgroundPreset==="dots"||b.backgroundPreset==="plain")?b.backgroundPreset:"plain", cards:(b.cards||[]).map((c:any)=>({...c,content:(c.content==="<p>ここに詳しい説明を書いてください。</p>"||c.content==="ここに詳しい説明を書いてください。")?"":c.content,lineHeight:typeof c.lineHeight==="number"?c.lineHeight:1.2,images:Array.isArray(c.images)?c.images:[],strokes:Array.isArray(c.strokes)?c.strokes:[],children:(c.children||[]).map((ch:any)=>({...ch,lineHeight:typeof ch.lineHeight==="number"?ch.lineHeight:1.35,images:Array.isArray(ch.images)?ch.images:[],strokes:Array.isArray(ch.strokes)?ch.strokes:[]}))}))}; }
+export function loadStore():AppStore { try { const raw=localStorage.getItem(STORAGE_KEY) || localStorage.getItem("memo-board-v4-store"); if(!raw)return defaultStore(); const p=JSON.parse(raw); if(!p?.boards?.length)return defaultStore(); return {...p,boards:p.boards.map(migrateBoard)}; } catch { return defaultStore(); } }
+export function saveStore(store:AppStore){ try{localStorage.setItem(STORAGE_KEY,JSON.stringify(store));}catch{ /* browser storage can fill with photos */ } }
+export function loadShortcuts(){ const defaults={select:"a",move:"v",paint:"p",eraser:"e",shape:"s",shapeText:"g",line:"l",arrow:"r",text:"t",settings:","}; try{const raw=localStorage.getItem(SHORTCUT_KEY);return raw?{...defaults,...JSON.parse(raw)}:defaults}catch{return defaults;} }
+export function saveShortcuts(value:ReturnType<typeof loadShortcuts>){try{localStorage.setItem(SHORTCUT_KEY,JSON.stringify(value));}catch{}}
+export function loadTheme():"light"|"dark"{try{return localStorage.getItem(THEME_KEY)==="dark"?"dark":"light"}catch{return "light"}}
+export function saveTheme(value:"light"|"dark"){try{localStorage.setItem(THEME_KEY,value)}catch{}}
+export function loadHomeBackground():"aurora"|"paper"|"dots"|"plain"{try{const v=localStorage.getItem(HOME_BG_KEY);return v==="aurora"||v==="paper"||v==="dots"||v==="plain"?v:"plain"}catch{return "plain"}}
+export function saveHomeBackground(value:"aurora"|"paper"|"dots"|"plain"){try{localStorage.setItem(HOME_BG_KEY,value)}catch{}}
+export function cardHeight(card:MemoCard){return card.collapsed?card.collapsedHeight:Math.max(card.height,CARD_MIN_HEIGHT);}
+export function childHeight(child:ChildMemo){return child.expanded?150:48;}
+export function normalizeCard(card:MemoCard){return {...card,width:Math.max(CARD_MIN_WIDTH,card.width),height:Math.max(CARD_MIN_HEIGHT,card.height)};}
 
-export const STORAGE_KEY = "memo-site-state-v2";
-
-export function makeId() {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+export function shiftObjectsForCardResize<T extends {x:number;y:number;width:number;height:number}>(items:T[], target:MemoCard, oldWidth:number, newWidth:number, oldHeight:number, newHeight:number){
+ const dx=newWidth-oldWidth, dy=newHeight-oldHeight;
+ if(!dx && !dy)return items;
+ const oldRight=target.x+oldWidth, oldBottom=target.y+oldHeight;
+ return items.map(item=>{
+   let x=item.x,y=item.y;
+   const overlapsY=item.y < target.y+oldHeight && item.y+item.height > target.y;
+   const overlapsX=item.x < target.x+oldWidth && item.x+item.width > target.x;
+   if(dx && overlapsY && item.x>=oldRight-2)x+=dx;
+   if(dy && overlapsX && item.y>=oldBottom-2)y+=dy;
+   return {...item,x,y};
+ });
 }
-
-export function createCard(x = 0, y = 0, overrides: Partial<MemoCard> = {}): MemoCard {
-  return {
-    id: makeId(),
-    x,
-    y,
-    width: CARD_DEFAULT_WIDTH,
-    expandedHeight: CARD_DEFAULT_EXPANDED_HEIGHT,
-    collapsedHeight: CARD_DEFAULT_COLLAPSED_HEIGHT,
-    title: "新しいメモ",
-    content: "",
-    collapsed: false,
-    color: "white",
-    zIndex: 1,
-    children: [],
-    images: [],
-    ...overrides,
-  };
+export function resizeCardsAndObjects(cards:MemoCard[], images:BoardImage[], shapes:BoardShape[], targetId:string, newWidth:number,newHeight:number){
+ const target=cards.find(c=>c.id===targetId); if(!target)return {cards,images,shapes};
+ const width=Math.max(CARD_MIN_WIDTH,newWidth), height=Math.max(CARD_MIN_HEIGHT,newHeight);
+ const nextCard={...target,width,height};
+ const nextCards=cards.map(c=>c.id===targetId?nextCard:c);
+ return {cards:nextCards,images:shiftObjectsForCardResize(images,target,target.width,width,target.height,height),shapes:shiftObjectsForCardResize(shapes,target,target.width,width,target.height,height)};
 }
-
-export function getCardHeight(card: MemoCard) {
-  return card.collapsed ? card.collapsedHeight : card.expandedHeight;
-}
-
-export function clampCard(card: MemoCard): MemoCard {
-  return {
-    ...card,
-    width: Math.max(card.width, CARD_MIN_WIDTH),
-    expandedHeight: Math.max(card.expandedHeight, CARD_MIN_HEIGHT + 40),
-    collapsedHeight: Math.max(card.collapsedHeight, CARD_MIN_HEIGHT),
-  };
-}
-
-export function walkCards(cards: MemoCard[], fn: (card: MemoCard, parent?: MemoCard) => void, parent?: MemoCard) {
-  for (const card of cards) {
-    fn(card, parent);
-    if (card.children?.length) walkCards(card.children, fn, card);
-  }
-}
-
-export function findParent(cards: MemoCard[], id: string, parent?: MemoCard): MemoCard | null {
-  for (const card of cards) {
-    if (card.id === id) return parent ?? null;
-    if (card.children?.length) {
-      const found = findParent(card.children, id, card);
-      if (found) return found;
-    }
-  }
-  return null;
-}
-
-export function findCard(cards: MemoCard[], id: string): MemoCard | null {
-  for (const card of cards) {
-    if (card.id === id) return card;
-    const found = card.children ? findCard(card.children, id) : null;
-    if (found) return found;
-  }
-  return null;
-}
-
-export function updateCardTree(cards: MemoCard[], id: string, patch: Partial<MemoCard>): MemoCard[] {
-  return cards.map((card) => {
-    if (card.id === id) return clampCard({ ...card, ...patch });
-    if (card.children?.length) return { ...card, children: updateCardTree(card.children, id, patch) };
-    return card;
-  });
-}
-
-export function updateCardTreeById(cards: MemoCard[], id: string, updater: (card: MemoCard) => MemoCard): MemoCard[] {
-  return cards.map((card) => {
-    if (card.id === id) return clampCard(updater(card));
-    if (card.children?.length) return { ...card, children: updateCardTreeById(card.children, id, updater) };
-    return card;
-  });
-}
-
-export function addChildCard(cards: MemoCard[], parentId: string, child: MemoCard): MemoCard[] {
-  return cards.map((card) => {
-    if (card.id === parentId) return { ...card, children: [...(card.children ?? []), child] };
-    if (card.children?.length) return { ...card, children: addChildCard(card.children, parentId, child) };
-    return card;
-  });
-}
-
-export function removeCardTree(cards: MemoCard[], id: string): MemoCard[] {
-  const kept: MemoCard[] = [];
-  for (const card of cards) {
-    if (card.id === id) continue;
-    kept.push(card.children?.length ? { ...card, children: removeCardTree(card.children, id) } : card);
-  }
-  return kept;
-}
-
-export function resolveVerticalOverlaps(cards: MemoCard[]): MemoCard[] {
-  const next = cards.map(clampCard);
-  for (let pass = 0; pass < Math.max(8, next.length * 2); pass++) {
-    let changed = false;
-    const sorted = [...next].sort((a, b) => a.y - b.y || a.x - b.x);
-    for (let i = 0; i < sorted.length; i++) {
-      const upper = sorted[i];
-      const upperBottom = upper.y + getCardHeight(upper);
-      for (let j = i + 1; j < sorted.length; j++) {
-        const lower = sorted[j];
-        const xOverlap = upper.x < lower.x + lower.width && upper.x + upper.width > lower.x;
-        const yOverlap = upper.y < lower.y + getCardHeight(lower) && upperBottom > lower.y;
-        if (xOverlap && yOverlap && lower.y < upperBottom + 24) {
-          const target = upperBottom + 24;
-          const delta = target - lower.y;
-          const item = next.find((c) => c.id === lower.id);
-          if (item) { item.y += delta; lower.y += delta; changed = true; }
-        }
-      }
-    }
-    if (!changed) break;
-  }
-  return next;
-}
-
-export function saveState(cards: MemoCard[], viewport: { x: number; y: number; zoom: number }, showGrid: boolean) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ cards, viewport, showGrid })); } catch { /* storage may be full */ }
-}
-
-export function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return JSON.parse(raw);
-  } catch { return null; }
-}
-
-export function estimateContentHeight(html: string, width: number) {
-  const text = html
-    .replace(/<img[^>]*>/gi, "\n[image]\n")
-    .replace(/<br\s*\/?>(?=.)/gi, "\n")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .trim();
-  const charsPerLine = Math.max(12, Math.floor((width - 44) / 8));
-  const lines = Math.max(1, text.split(/\n/).reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / charsPerLine)), 0));
-  const images = (html.match(/<img/gi) ?? []).length;
-  return Math.min(4000, 125 + lines * 24 + images * 190);
-}
+export function sortFavoriteCards(cards:MemoCard[]){return [...cards].sort((a,b)=>Number(b.favorite)-Number(a.favorite)||a.y-b.y);}
+export function fileToDataUrl(file:File):Promise<string>{return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(file);});}
+export function readImageSize(src:string):Promise<{width:number;height:number}>{return new Promise(resolve=>{const img=new Image();img.onload=()=>{const max=360;const scale=Math.min(1,max/(img.naturalWidth||max));resolve({width:(img.naturalWidth||max)*scale,height:(img.naturalHeight||260)*scale});};img.onerror=()=>resolve({width:280,height:190});img.src=src;});}
+export function pointNearStroke(p:Point, stroke:Stroke, radius:number){for(const q of stroke.points){if(Math.hypot(p.x-q.x,p.y-q.y)<=radius)return true;}return false;}

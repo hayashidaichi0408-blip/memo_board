@@ -1,26 +1,34 @@
 export type CardColor = "white" | "blue" | "yellow" | "green" | "pink" | "purple";
-
+export type Point = { x: number; y: number; pressure?: number };
+export type Stroke = { id: string; points: Point[]; color: string; width: number };
+export type BoardImage = { id: string; src: string; x: number; y: number; width: number; height: number; parentCardId?: string };
+export type ShapeKind = "rectangle" | "rounded" | "circle" | "ellipse" | "diamond" | "triangle" | "parallelogram" | "hexagon" | "star" | "pentagon" | "cross" | "heart" | "rightArrow";
+export type BoardShape = { id: string; kind: ShapeKind; x: number; y: number; width: number; height: number; fill: string; stroke: string; strokeWidth: number; rotation: number; text?: string; textColor?: string; textMode?: boolean; textFontSize?: number; parentCardId?: string };
+export type LineAnchor = { cardId: string; side: "top" | "right" | "bottom" | "left"; t: number };
+export type BoardLine = { id: string; points: Point[]; color: string; width: number; arrow: boolean; startAnchor?: LineAnchor; endAnchor?: LineAnchor };
+export type BoardText = { id: string; text: string; x: number; y: number; width: number; height: number; fontSize: number; color: string; bold: boolean; parentCardId?: string };
+export type ChildMemo = { id: string; title: string; content: string; expanded: boolean; images: string[]; strokes: Stroke[]; lineHeight?: number };
 export type MemoCard = {
-  id: string;
-  x: number;
-  y: number;
-  width: number;
-  expandedHeight: number;
-  collapsedHeight: number;
-  title: string;
-  content: string;
-  collapsed: boolean;
-  color: CardColor;
-  zIndex: number;
-  children?: MemoCard[];
-  images?: string[];
-  drawing?: string;
+  id: string; x: number; y: number; width: number; height: number; collapsedHeight: number;
+  title: string; content: string; collapsed: boolean; color: CardColor; zIndex: number; favorite: boolean;
+  children: ChildMemo[]; images: string[]; strokes: Stroke[]; lineHeight?: number;
 };
-
 export type Viewport = { x: number; y: number; zoom: number };
-
-export const CARD_MIN_WIDTH = 220;
-export const CARD_MIN_HEIGHT = 84;
-export const CARD_DEFAULT_WIDTH = 320;
-export const CARD_DEFAULT_EXPANDED_HEIGHT = 220;
-export const CARD_DEFAULT_COLLAPSED_HEIGHT = 64;
+export type SharePermission = "view" | "edit" | "invite";
+export type SharedUser = { uid:string; email:string; displayName?:string; photoURL?:string; permission?:SharePermission };
+export type BoardDocument = {
+  id: string; name: string; deckId?: string; deckName?: string; slideTitle?: string; slideOrder?: number; cards: MemoCard[]; boardStrokes: Stroke[]; boardImages: BoardImage[];
+  boardShapes?: BoardShape[]; boardLines?: BoardLine[]; boardTexts?: BoardText[];
+  createdAt?: number; ownerUid?: string; backgroundPreset?: BackgroundPreset;
+  viewport: Viewport; showGrid: boolean; backgroundColor?: string; updatedAt: number; favorite?: boolean; labels?: string[]; sharedWith?: SharedUser[]; sharedMembers?: SharedUser[]; sharedOwner?: SharedUser; permission?:SharePermission; readOnly?: boolean;
+};
+export type AppStore = { activeBoardId: string | null; boards: BoardDocument[]; freeEditableBoardIds?: string[] };
+export const CARD_MIN_WIDTH = 260;
+export const CARD_MIN_HEIGHT = 160;
+export const CARD_DEFAULT_WIDTH = 380;
+export const CARD_DEFAULT_HEIGHT = 300;
+export const CARD_DEFAULT_COLLAPSED_HEIGHT = 66;
+export type BackgroundPreset = "aurora" | "paper" | "dots" | "plain";
+export type ThemeMode = "light" | "dark";
+export type ToolName = "select" | "move" | "paint" | "eraser" | "shape" | "shapeText" | "line" | "arrow" | "text";
+export type ShortcutMap = Record<ToolName | "settings", string>;

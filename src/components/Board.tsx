@@ -1,213 +1,95 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MemoCardView } from "./MemoCard";
-import type { MemoCard, Viewport } from "../types";
-import { addChildCard, createCard, estimateContentHeight, findCard, getCardHeight, removeCardTree, resolveVerticalOverlaps, updateCardTree, updateCardTreeById } from "../utils";
+import { useEffect, useRef, useState } from "react";
+import type { BoardImage, BoardLine, BoardShape, BoardText, LineAnchor, MemoCard, Point, Stroke, ToolName, Viewport } from "../types";
+import { cardHeight, makeId, pointNearStroke } from "../utils";
+import { MemoCard as MemoCardView } from "./MemoCard";
+import { PaintOverlay } from "./PaintOverlay";
+import { Sidebar } from "./Sidebar";
+import { BoardImageItem } from "./BoardImageItem";
+import { ShapeItem } from "./ShapeItem";
+import { LineItem } from "./LineItem";
+import { LiveLineLayer } from "./LineLayer";
+import { BoardTextItem } from "./BoardText";
 
-type Props = {
-  cards: MemoCard[];
-  viewport: Viewport;
-  showGrid: boolean;
-  onViewportChange: (viewport: Viewport) => void;
-  onCardsChange: (cards: MemoCard[]) => void;
-};
-type Interaction =
-  | { type: "pan"; startClientX: number; startClientY: number; startViewportX: number; startViewportY: number }
-  | { type: "drag"; id: string; startClientX: number; startClientY: number; startX: number; startY: number }
-  | { type: "resize"; id: string; startClientX: number; startClientY: number; startWidth: number; startHeight: number }
-  | null;
+type ObjectId={type:"card"|"image"|"shape"|"line"|"text";id:string};
+type Pos={x:number;y:number};
+type Interaction=
+ |{kind:"pan";sx:number;sy:number;vx:number;vy:number}
+ |{kind:"drag";sx:number;sy:number;objects:ObjectId[];starts:Record<string,Pos>;linePoints?:Record<string,Point[]>;offsets?:Record<string,Pos>}
+ |{kind:"resize-card";id:string;sx:number;sy:number;width:number;height:number}
+ |{kind:"resize-image";id:string;sx:number;sy:number;width:number;height:number}
+ |{kind:"resize-shape";id:string;sx:number;sy:number;width:number;height:number}
+ |{kind:"resize-line";id:string;sx:number;sy:number;points:Point[]}
+ |{kind:"resize-text";id:string;sx:number;sy:number;width:number;height:number}
+ |{kind:"marquee";sx:number;sy:number}
+ |null;
+type Props={cards:MemoCard[];boardStrokes:Stroke[];boardImages:BoardImage[];boardShapes:BoardShape[];boardLines:BoardLine[];boardTexts:BoardText[];viewport:Viewport;showGrid:boolean;tool:ToolName;lineColor:string;lineWidth:number;onViewportChange:(v:Viewport)=>void;onCardsChange:(c:MemoCard[],history?:boolean)=>void;onBoardStrokesChange:(s:Stroke[],history?:boolean)=>void;onBoardImagesChange:(i:BoardImage[],history?:boolean)=>void;onBoardShapesChange:(s:BoardShape[],history?:boolean)=>void;onBoardLinesChange:(s:BoardLine[],history?:boolean)=>void;onBoardTextsChange:(t:BoardText[],history?:boolean)=>void;onToggleFavorite:(id:string)=>void;onFocusRequest?:{id:string;nonce:number}|null;shortcuts:Record<string,string>;slides?:import("../types").BoardDocument[];currentSlideId?:string;onOpenSlide?:(id:string,cardId?:string)=>void;onRenameSlide?:(id:string)=>void;readOnly?:boolean};
+function key(o:ObjectId){return `${o.type}:${o.id}`}
+function rectOf(o:ObjectId,cards:MemoCard[],images:BoardImage[],shapes:BoardShape[],lines:BoardLine[],texts:BoardText[]){if(o.type==="card"){const c=cards.find(x=>x.id===o.id)!;return{x:c.x,y:c.y,w:c.width,h:cardHeight(c)}}if(o.type==="image"){const x=images.find(v=>v.id===o.id)!;return{x:x.x,y:x.y,w:x.width,h:x.height}}if(o.type==="shape"){const x=shapes.find(v=>v.id===o.id)!;return{x:x.x,y:x.y,w:x.width,h:x.height}}if(o.type==="text"){const x=texts.find(v=>v.id===o.id)!;return{x:x.x,y:x.y,w:x.width,h:x.height}}const x=lines.find(v=>v.id===o.id)!;const xs=x.points.map(p=>p.x),ys=x.points.map(p=>p.y);return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(8,Math.max(...xs)-Math.min(...xs)),h:Math.max(8,Math.max(...ys)-Math.min(...ys))}}
+function intersects(a:{x:number;y:number;w:number;h:number},b:{x:number;y:number;w:number;h:number}){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
+function clamp01(v:number){return Math.max(0,Math.min(1,v))}
+function anchorPoint(card:MemoCard,anchor:LineAnchor):Point{const h=cardHeight(card),t=clamp01(anchor.t);if(anchor.side==="top")return{x:card.x+card.width*t,y:card.y};if(anchor.side==="right")return{x:card.x+card.width,y:card.y+h*t};if(anchor.side==="bottom")return{x:card.x+card.width*t,y:card.y+h};return{x:card.x,y:card.y+h*t}}
+function nearestCardAnchor(p:Point,cards:MemoCard[],threshold=18):LineAnchor|undefined{let best:{d:number;a:LineAnchor}|undefined;for(const c of cards){const h=cardHeight(c);const candidates:LineAnchor[]=[{cardId:c.id,side:"top",t:clamp01((p.x-c.x)/Math.max(1,c.width))},{cardId:c.id,side:"right",t:clamp01((p.y-c.y)/Math.max(1,h))},{cardId:c.id,side:"bottom",t:clamp01((p.x-c.x)/Math.max(1,c.width))},{cardId:c.id,side:"left",t:clamp01((p.y-c.y)/Math.max(1,h))}];const ds=[Math.abs(p.y-c.y),Math.abs(p.x-(c.x+c.width)),Math.abs(p.y-(c.y+h)),Math.abs(p.x-c.x)];for(let i=0;i<4;i++){const d=ds[i];if(d<=threshold&&p.x>=c.x-threshold&&p.x<=c.x+c.width+threshold&&p.y>=c.y-threshold&&p.y<=c.y+h+threshold){if(!best||d<best.d)best={d,a:candidates[i]}}}}return best?.a}
+function updateAnchoredLine(line:BoardLine,cards:MemoCard[]):BoardLine{if(!line.startAnchor&&!line.endAnchor)return line;const points=line.points.map(p=>({...p}));if(line.startAnchor){const c=cards.find(c=>c.id===line.startAnchor!.cardId);if(c&&points.length)points[0]=anchorPoint(c,line.startAnchor)}if(line.endAnchor){const c=cards.find(c=>c.id===line.endAnchor!.cardId);if(c&&points.length)points[points.length-1]=anchorPoint(c,line.endAnchor)}return{...line,points}}
+function resizeCardOnly(cards:MemoCard[],lines:BoardLine[],targetId:string,newWidth:number,newHeight:number){const target=cards.find(c=>c.id===targetId);if(!target)return{cards,lines};const nextCards=cards.map(c=>c.id===targetId?{...c,width:Math.max(260,newWidth),height:Math.max(160,newHeight)}:c);return{cards:nextCards,lines:lines.map(l=>updateAnchoredLine(l,nextCards))}}
+function insideCard(p:Point,cards:MemoCard[]){return cards.some(c=>p.x>=c.x&&p.x<=c.x+c.width&&p.y>=c.y&&p.y<=c.y+cardHeight(c))}
 
-const MIN_ZOOM = 0.35;
-const MAX_ZOOM = 2.2;
-
-function plainLength(html: string) { return html.replace(/<[^>]*>/g, " ").replace(/&[^;]+;/g, " ").length; }
-
-export function Board({ cards, viewport, showGrid, onViewportChange, onCardsChange }: Props) {
-  const boardRef = useRef<HTMLDivElement>(null);
-  const interaction = useRef<Interaction>(null);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selectedCard = useMemo(() => selectedId ? findCard(cards, selectedId) : null, [cards, selectedId]);
-
-  const selectCard = useCallback((id: string) => {
-    setSelectedId(id);
-    const maxZ = cards.reduce((max, card) => Math.max(max, card.zIndex), 0);
-    onCardsChange(updateCardTree(cards, id, { zIndex: maxZ + 1 }));
-  }, [cards, onCardsChange]);
-
-  const changeCard = useCallback((id: string, patch: Partial<MemoCard>) => {
-    onCardsChange(updateCardTreeById(cards, id, (card) => {
-      let next = { ...card, ...patch };
-      if (typeof patch.content === "string") {
-        next.expandedHeight = Math.max(next.expandedHeight, estimateContentHeight(patch.content, next.width));
-      }
-      return next;
-    }));
-  }, [cards, onCardsChange]);
-
-  const toggleCollapse = useCallback((id: string) => {
-    const before = findCard(cards, id);
-    if (!before) return;
-    const oldHeight = getCardHeight(before);
-    const changed = updateCardTree(cards, id, { collapsed: !before.collapsed });
-    const after = findCard(changed, id)!;
-    const delta = getCardHeight(after) - oldHeight;
-    if (!delta) { onCardsChange(changed); return; }
-
-    const parent = findParentSafe(cards, id);
-    if (parent) {
-      const next = updateCardTree(changed, parent.id, (p) => ({
-        ...p,
-        children: (p.children ?? []).map(sibling => {
-          if (sibling.id === id) return sibling;
-          const horizontal = sibling.x < before.x + before.width && sibling.x + sibling.width > before.x;
-          const below = sibling.y >= before.y + oldHeight - 8;
-          return horizontal && below ? { ...sibling, y: sibling.y + delta } : sibling;
-        }),
-      }));
-      onCardsChange(next);
-      return;
-    }
-
-    const next = changed.map(card => {
-      if (card.id === id) return card;
-      const horizontal = card.x < before.x + before.width && card.x + card.width > before.x;
-      const below = card.y >= before.y + oldHeight - 8;
-      return horizontal && below ? { ...card, y: card.y + delta } : card;
-    });
-    onCardsChange(resolveVerticalOverlaps(next));
-  }, [cards, onCardsChange]);
-
-  const deleteCard = useCallback((id: string) => {
-    const answer = window.confirm("このカードを削除しますか？");
-    if (!answer) return;
-    onCardsChange(removeCardTree(cards, id));
-    setSelectedId(v => v === id ? null : v);
-  }, [cards, onCardsChange]);
-
-  const duplicateCard = useCallback((id: string) => {
-    const source = findCard(cards, id);
-    if (!source) return;
-    const clone: MemoCard = JSON.parse(JSON.stringify(source));
-    clone.id = `${source.id}-copy-${Date.now().toString(36)}`;
-    clone.x += 28; clone.y += getCardHeight(source) + 28; clone.title = `${source.title} のコピー`;
-    const parent = findParentSafe(cards, id);
-    const next = parent ? addChildCard(cards, parent.id, clone) : [...cards, clone];
-    onCardsChange(parent ? next : resolveVerticalOverlaps(next));
-    setSelectedId(clone.id);
-  }, [cards, onCardsChange]);
-
-  const addChild = useCallback((parentId: string) => {
-    const parent = findCard(cards, parentId);
-    if (!parent) return;
-    const child = createCard(16, 58, { width: Math.max(230, Math.min(300, parent.width - 32)), title: "子メモ", content: "" });
-    const next = addChildCard(cards, parentId, child);
-    // Make sure the parent has room to show the new nested card.
-    onCardsChange(updateCardTree(next, parentId, { expandedHeight: Math.max(parent.expandedHeight, 58 + getCardHeight(child) + 70) }));
-    setSelectedId(child.id);
-  }, [cards, onCardsChange]);
-
-  const beginDrag = (event: React.PointerEvent<HTMLDivElement>, id: string) => {
-    event.preventDefault(); event.stopPropagation(); selectCard(id);
-    const card = findCard(cards, id); if (!card) return;
-    interaction.current = { type: "drag", id, startClientX: event.clientX, startClientY: event.clientY, startX: card.x, startY: card.y };
-    window.getSelection()?.removeAllRanges();
-  };
-
-  const beginResize = (event: React.PointerEvent<HTMLDivElement>, id: string) => {
-    event.preventDefault(); event.stopPropagation(); selectCard(id);
-    const card = findCard(cards, id); if (!card) return;
-    interaction.current = { type: "resize", id, startClientX: event.clientX, startClientY: event.clientY, startWidth: card.width, startHeight: card.expandedHeight };
-  };
-
-  const beginPan = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (event.button !== 0) return;
-    const target = event.target as HTMLElement;
-    if (target.closest(".memo-card, .toolbar, button, input, textarea, [contenteditable='true']")) return;
-    interaction.current = { type: "pan", startClientX: event.clientX, startClientY: event.clientY, startViewportX: viewport.x, startViewportY: viewport.y };
-  };
-
-  useEffect(() => {
-    const move = (event: PointerEvent) => {
-      const current = interaction.current; if (!current) return;
-      if (current.type === "pan") {
-        onViewportChange({ ...viewport, x: current.startViewportX + event.clientX - current.startClientX, y: current.startViewportY + event.clientY - current.startClientY });
-        return;
-      }
-      const dx = (event.clientX - current.startClientX) / viewport.zoom;
-      const dy = (event.clientY - current.startClientY) / viewport.zoom;
-      if (current.type === "drag") {
-        onCardsChange(updateCardTree(cards, current.id, { x: current.startX + dx, y: current.startY + dy }));
-      } else if (current.type === "resize") {
-        const target = findCard(cards, current.id); if (!target) return;
-        const newWidth = Math.max(220, current.startWidth + dx);
-        const newHeight = Math.max(145, current.startHeight + dy);
-        let next = updateCardTree(cards, current.id, { width: newWidth, expandedHeight: newHeight });
-        const parent = findParentSafe(cards, current.id);
-        const siblings = parent ? (findCard(next, parent.id)?.children ?? []) : next;
-        const isTopLevel = !parent;
-        const oldRight = target.x + current.startWidth;
-        const newRight = target.x + newWidth;
-        const horizontalShift = Math.max(0, newRight - oldRight);
-        const oldBottom = target.y + current.startHeight;
-        const newBottom = target.y + newHeight;
-        const verticalShift = Math.max(0, newBottom - oldBottom);
-
-        const shiftList = (list: MemoCard[]) => list.map(item => {
-          if (item.id === current.id) return item;
-          const lane = item.y < target.y + current.startHeight && item.y + getCardHeight(item) > target.y;
-          const wasToRight = item.x >= oldRight - 2;
-          const horizontal = lane && wasToRight && horizontalShift > 0 ? { ...item, x: item.x + horizontalShift } : item;
-          const horizontalWithWidth = horizontal.x < target.x + newWidth && horizontal.x + horizontal.width > target.x;
-          if (horizontalWithWidth && item.y >= oldBottom - 2 && verticalShift > 0) return { ...horizontal, y: item.y + verticalShift };
-          return horizontal;
-        });
-
-        if (isTopLevel) next = shiftList(next);
-        else next = updateCardTree(next, parent!.id, p => ({ ...p, children: shiftList(p.children ?? []) }));
-        onCardsChange(next);
-      }
-    };
-    const up = () => { interaction.current = null; };
-    window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
-    return () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); };
-  }, [cards, onCardsChange, onViewportChange, viewport, selectCard]);
-
-  const handleWheel = (event: React.WheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    const rect = boardRef.current?.getBoundingClientRect(); if (!rect) return;
-    const cursorWorldX = (event.clientX - rect.left - viewport.x) / viewport.zoom;
-    const cursorWorldY = (event.clientY - rect.top - viewport.y) / viewport.zoom;
-    const factor = event.deltaY > 0 ? 0.9 : 1.1;
-    const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, viewport.zoom * factor));
-    onViewportChange({ x: event.clientX - rect.left - cursorWorldX * zoom, y: event.clientY - rect.top - cursorWorldY * zoom, zoom });
-  };
-
-  const recenter = () => {
-    const rect = boardRef.current?.getBoundingClientRect(); if (!rect) return;
-    const card = cards[0];
-    onViewportChange(card ? { x: rect.width / 2 - card.x - card.width / 2, y: rect.height / 2 - card.y - getCardHeight(card) / 2, zoom: 1 } : { x: rect.width / 2, y: rect.height / 2, zoom: 1 });
-  };
-
-  const worldStyle = { transform: `translate(${viewport.x}px, ${viewport.y}px) scale(${viewport.zoom})` };
-
-  return <main ref={boardRef} className={`board ${showGrid ? "board--grid" : "board--plain"}`} onPointerDown={beginPan} onWheel={handleWheel}>
-    <div className="board__hint"><strong>操作</strong><span>空白をドラッグ：移動</span><span>ホイール：ズーム</span><span>カードの⋮⋮：移動</span><span>右下：縦横サイズ変更</span><span>▣＋：カード内カード</span></div>
-    <div className="board-world" style={worldStyle}>
-      {cards.map(card => <MemoCardView key={card.id} card={card} selected={card.id === selectedId} zoom={viewport.zoom} onSelect={selectCard} onChange={changeCard} onToggle={toggleCollapse} onDelete={deleteCard} onDuplicate={duplicateCard} onAddChild={addChild} onDragStart={beginDrag} onResizeStart={beginResize} />)}
-      {cards.length === 0 && <div className="empty-state"><div className="empty-state__icon">＋</div><h2>最初のメモを置いてみよう</h2><p>右上からメモを追加できます。カードの中にもカードを作れます。</p></div>}
-    </div>
-    {selectedCard && <div className="selection-info"><span>{selectedCard.title || "無題"}</span><span>選択中</span></div>}
-    <button className="mobile-center-button" type="button" onClick={recenter}>◎</button>
-  </main>;
-}
-
-
-function findParentSafe(cards: MemoCard[], id: string, parent?: MemoCard): MemoCard | null {
-  for (const card of cards) {
-    if (card.id === id) return parent ?? null;
-    if (card.children?.length) {
-      const found = findParentSafe(card.children, id, card);
-      if (found) return found;
-    }
-  }
-  return null;
+export function Board(p:Props){
+ const {cards,boardStrokes,boardImages,boardShapes,boardLines,boardTexts,viewport,showGrid,tool,lineColor,lineWidth,onViewportChange,onCardsChange,onBoardStrokesChange,onBoardImagesChange,onBoardShapesChange,onBoardLinesChange,onBoardTextsChange,onToggleFavorite,onFocusRequest,shortcuts,slides,currentSlideId,onOpenSlide,onRenameSlide,readOnly}=p;
+ const boardRef=useRef<HTMLDivElement>(null);const interaction=useRef<Interaction>(null);const [selected,setSelected]=useState<ObjectId[]>([]);const [marquee,setMarquee]=useState<{x:number;y:number;w:number;h:number}|null>(null);const [linePoints,setLinePoints]=useState<Point[]>([]);const [shapeKind,setShapeKind]=useState<BoardShape["kind"]>("rectangle");const [shapeTextMode,setShapeTextMode]=useState(false);const clipboard=useRef<MemoCard[]>([]);const selectedKeys=new Set(selected.map(key));
+ const toWorld=(clientX:number,clientY:number):Point=>{const r=boardRef.current?.getBoundingClientRect();if(!r)return{x:0,y:0};return{x:(clientX-r.left-viewport.x)/viewport.zoom,y:(clientY-r.top-viewport.y)/viewport.zoom}};
+ useEffect(()=>{const f=(e:Event)=>{const d=(e as CustomEvent).detail as {kind:BoardShape["kind"];textMode?:boolean}|BoardShape["kind"];if(typeof d==="string"){setShapeKind(d);setShapeTextMode(false)}else if(d){setShapeKind(d.kind);setShapeTextMode(!!d.textMode)}};window.addEventListener("memo:shape",f);return()=>window.removeEventListener("memo:shape",f)},[]);
+ useEffect(()=>{if(!onFocusRequest)return;const c=cards.find(x=>x.id===onFocusRequest.id);const host=boardRef.current;if(!c||!host)return;const r=host.getBoundingClientRect();const h=cardHeight(c);onViewportChange({x:r.width/2-(c.x+c.width/2)*viewport.zoom,y:r.height/2-(c.y+h/2)*viewport.zoom,zoom:Math.max(viewport.zoom,.75)})},[onFocusRequest?.nonce]);
+ const selectOne=(o:ObjectId,add=false)=>setSelected(cur=>{if(!add)return[o];const exists=cur.some(x=>key(x)===key(o));return exists?cur.filter(x=>key(x)!==key(o)):[...cur,o]});
+ const updateCard=(id:string,patch:Partial<MemoCard>,history=false)=>onCardsChange(cards.map(c=>c.id===id?{...c,...patch}:c),history);
+ const selectCard=(id:string,add=false)=>{selectOne({type:"card",id},add)};
+ const startPan=(e:React.PointerEvent<Element>)=>{interaction.current={kind:"pan",sx:e.clientX,sy:e.clientY,vx:viewport.x,vy:viewport.y}};
+ const movable=!readOnly && (tool==="select"||tool==="move");
+ const startsFor=(objects:ObjectId[])=>{const starts:Record<string,Pos>={};objects.forEach(o=>{const r=rectOf(o,cards,boardImages,boardShapes,boardLines,boardTexts);if(r)starts[key(o)]={x:r.x,y:r.y}});return starts};
+ const beginDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();selectCard(id,e.shiftKey);const objects:ObjectId[]=selected.some(x=>key(x)===`card:${id}`)?selected:[{type:"card",id}];interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects,starts:startsFor(objects)}};
+ const beginImageDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();selectOne({type:"image",id},e.shiftKey);interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"image",id}],starts:startsFor([{type:"image",id}])}};
+ const beginShapeDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();try{e.currentTarget.setPointerCapture(e.pointerId)}catch{};selectOne({type:"shape",id},e.shiftKey);const r=rectOf({type:"shape",id},cards,boardImages,boardShapes,boardLines,boardTexts);const w=toWorld(e.clientX,e.clientY);interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"shape",id}],starts:startsFor([{type:"shape",id}]),offsets:r?{[`shape:${id}`]:{x:w.x-r.x,y:w.y-r.y}}:undefined}};
+ const beginTextDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();selectOne({type:"text",id},e.shiftKey);interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"text",id}],starts:startsFor([{type:"text",id}])}};
+ const beginLineDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();selectOne({type:"line",id},e.shiftKey);const v=boardLines.find(x=>x.id===id);if(v){const b=rectOf({type:"line",id},cards,boardImages,boardShapes,boardLines,boardTexts);onBoardLinesChange(boardLines.map(l=>l.id===id?{...l,startAnchor:undefined,endAnchor:undefined}:l),false);interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"line",id}],starts:{[`line:${id}`]:{x:b.x,y:b.y}},linePoints:{[id]:v.points.map(q=>({...q}))}}}};
+ const beginResizeCard=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();const c=cards.find(x=>x.id===id);if(c){selectOne({type:"card",id});interaction.current={kind:"resize-card",id,sx:e.clientX,sy:e.clientY,width:c.width,height:c.height}}};
+ const beginImageResize=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();const x=boardImages.find(v=>v.id===id);if(x)interaction.current={kind:"resize-image",id,sx:e.clientX,sy:e.clientY,width:x.width,height:x.height}};
+ const beginShapeResize=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();const x=boardShapes.find(v=>v.id===id);if(x)interaction.current={kind:"resize-shape",id,sx:e.clientX,sy:e.clientY,width:x.width,height:x.height}};
+ const beginTextResize=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();const x=boardTexts.find(v=>v.id===id);if(x)interaction.current={kind:"resize-text",id,sx:e.clientX,sy:e.clientY,width:x.width,height:x.height}};
+ const beginLineResize=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();const x=boardLines.find(v=>v.id===id);if(x){onBoardLinesChange(boardLines.map(l=>l.id===id?{...l,startAnchor:undefined,endAnchor:undefined}:l),false);interaction.current={kind:"resize-line",id,sx:e.clientX,sy:e.clientY,points:x.points.map(q=>({...q}))}}};
+ const toggleCollapse=(id:string)=>{const c=cards.find(x=>x.id===id);if(!c)return;const collapsed=!c.collapsed,newH=collapsed?c.collapsedHeight:c.height,nextCards=cards.map(x=>x.id===id?{...x,height:Math.max(160,newH),collapsed}:x);onCardsChange(nextCards,true);onBoardLinesChange(boardLines.map(l=>updateAnchoredLine(l,nextCards)),false)};
+ const finishLine=()=>{if(linePoints.length<2){setLinePoints([]);return}const startAnchor=nearestCardAnchor(linePoints[0],cards,18/viewport.zoom),endAnchor=nearestCardAnchor(linePoints[linePoints.length-1],cards,18/viewport.zoom);const line:BoardLine={id:makeId("line"),points:linePoints.map(p=>({...p})),color:lineColor,width:lineWidth,arrow:tool==="arrow",startAnchor,endAnchor};onBoardLinesChange([...boardLines,line],true);setLinePoints([])};
+ useEffect(()=>{const move=(e:PointerEvent)=>{const i=interaction.current;if(!i)return;if(i.kind==="pan"){onViewportChange({...viewport,x:i.vx+(e.clientX-i.sx),y:i.vy+(e.clientY-i.sy)});return}const dx=(e.clientX-i.sx)/viewport.zoom,dy=(e.clientY-i.sy)/viewport.zoom;if(i.kind==="marquee"){setMarquee({x:Math.min(i.sx,e.clientX),y:Math.min(i.sy,e.clientY),w:Math.abs(e.clientX-i.sx),h:Math.abs(e.clientY-i.sy)});return}if(i.kind==="drag"){const cardIds=new Set(i.objects.filter(o=>o.type==="card").map(o=>o.id));const imageIds=new Set(i.objects.filter(o=>o.type==="image").map(o=>o.id));const shapeIds=new Set(i.objects.filter(o=>o.type==="shape").map(o=>o.id));const lineIds=new Set(i.objects.filter(o=>o.type==="line").map(o=>o.id));const textIds=new Set(i.objects.filter(o=>o.type==="text").map(o=>o.id));const nextCards=cards.map(c=>cardIds.has(c.id)?{...c,x:i.starts[`card:${c.id}`].x+dx,y:i.starts[`card:${c.id}`].y+dy}:c);onCardsChange(nextCards,false);onBoardImagesChange(boardImages.map(x=>imageIds.has(x.id)?{...x,x:i.starts[`image:${x.id}`].x+dx,y:i.starts[`image:${x.id}`].y+dy}:x),false);onBoardShapesChange(boardShapes.map(x=>{if(!shapeIds.has(x.id))return x;const off=i.offsets?.[`shape:${x.id}`];if(off){const w=toWorld(e.clientX,e.clientY);return {...x,x:w.x-off.x,y:w.y-off.y};}return {...x,x:i.starts[`shape:${x.id}`].x+dx,y:i.starts[`shape:${x.id}`].y+dy};}),false);onBoardTextsChange(boardTexts.map(x=>textIds.has(x.id)?{...x,x:i.starts[`text:${x.id}`].x+dx,y:i.starts[`text:${x.id}`].y+dy}:x),false);onBoardLinesChange(boardLines.map(l=>lineIds.has(l.id)?{...l,points:l.points.map(q=>({x:q.x+dx,y:q.y+dy})),startAnchor:undefined,endAnchor:undefined}:updateAnchoredLine(l,nextCards)),false)}
+ else if(i.kind==="resize-card"){const r=resizeCardOnly(cards,boardLines,i.id,Math.max(260,i.width+dx),Math.max(160,i.height+dy));onCardsChange(r.cards,false);onBoardLinesChange(r.lines,false)}
+ else if(i.kind==="resize-image")onBoardImagesChange(boardImages.map(x=>x.id===i.id?{...x,width:Math.max(80,i.width+dx),height:Math.max(60,i.height+dy)}:x),false);
+ else if(i.kind==="resize-shape"){const nw=Math.max(40,i.width+dx);const nh=Math.max(40,i.height+dy);onBoardShapesChange(boardShapes.map(x=>x.id===i.id?{...x,width:nw,height:nh}:x),false);}
+ else if(i.kind==="resize-text")onBoardTextsChange(boardTexts.map(x=>x.id===i.id?{...x,width:Math.max(80,i.width+dx),height:Math.max(30,i.height+dy)}:x),false);
+ else if(i.kind==="resize-line"){const b=rectOf({type:"line",id:i.id},cards,boardImages,boardShapes,boardLines,boardTexts);const sx=Math.max(.2,(b.w+dx)/b.w),sy=Math.max(.2,(b.h+dy)/b.h);onBoardLinesChange(boardLines.map(l=>l.id!==i.id?l:{...l,points:i.points.map(q=>({x:b.x+(q.x-b.x)*sx,y:b.y+(q.y-b.y)*sy}))}),false)}};
+ const up=(e:PointerEvent)=>{const i=interaction.current;if(!i)return;if(i.kind==="drag"){if(i.objects.some(o=>o.type==="card"))onCardsChange(cards,true);if(i.objects.some(o=>o.type==="image"))onBoardImagesChange(boardImages,true);if(i.objects.some(o=>o.type==="shape"))onBoardShapesChange(boardShapes,true);if(i.objects.some(o=>o.type==="line"))onBoardLinesChange(boardLines,true);if(i.objects.some(o=>o.type==="text"))onBoardTextsChange(boardTexts,true)}else if(i.kind==="resize-card"){const r=resizeCardOnly(cards,boardLines,i.id,Math.max(260,i.width+(e.clientX-i.sx)/viewport.zoom),Math.max(160,i.height+(e.clientY-i.sy)/viewport.zoom));onCardsChange(r.cards,true);onBoardLinesChange(r.lines,false)}else if(i.kind==="resize-image")onBoardImagesChange(boardImages,true);else if(i.kind==="resize-shape")onBoardShapesChange(boardShapes,true);else if(i.kind==="resize-text")onBoardTextsChange(boardTexts,true);else if(i.kind==="resize-line")onBoardLinesChange(boardLines,true);else if(i.kind==="marquee"){const r=boardRef.current?.getBoundingClientRect();if(r){const a={x:(Math.min(i.sx,e.clientX)-r.left-viewport.x)/viewport.zoom,y:(Math.min(i.sy,e.clientY)-r.top-viewport.y)/viewport.zoom,w:Math.abs(e.clientX-i.sx)/viewport.zoom,h:Math.abs(e.clientY-i.sy)/viewport.zoom};const hits:ObjectId[]=[];cards.forEach(c=>intersects(rectOf({type:"card",id:c.id},cards,boardImages,boardShapes,boardLines,boardTexts),a)&&hits.push({type:"card",id:c.id}));boardImages.forEach(x=>intersects(rectOf({type:"image",id:x.id},cards,boardImages,boardShapes,boardLines,boardTexts),a)&&hits.push({type:"image",id:x.id}));boardShapes.forEach(x=>intersects(rectOf({type:"shape",id:x.id},cards,boardImages,boardShapes,boardLines,boardTexts),a)&&hits.push({type:"shape",id:x.id}));boardLines.forEach(x=>intersects(rectOf({type:"line",id:x.id},cards,boardImages,boardShapes,boardLines,boardTexts),a)&&hits.push({type:"line",id:x.id}));boardTexts.forEach(x=>intersects(rectOf({type:"text",id:x.id},cards,boardImages,boardShapes,boardLines,boardTexts),a)&&hits.push({type:"text",id:x.id}));setSelected(hits)}}setMarquee(null);interaction.current=null};
+ window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);return()=>{window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up)}} ,[cards,boardImages,boardShapes,boardLines,boardTexts,viewport,onViewportChange,onCardsChange,onBoardImagesChange,onBoardShapesChange,onBoardLinesChange,onBoardTextsChange]);
+ useEffect(()=>{const k=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;if(t?.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(t?.tagName||""))return;const pressed=e.key.toLowerCase();if((e.key==="Enter"||e.key==="NumpadEnter")&&(tool==="line"||tool==="arrow")){e.preventDefault();finishLine();return}if(e.key==="Escape"){setLinePoints([]);if(tool==="paint"||tool==="eraser")return;setSelected([]);return}if(e.metaKey||e.ctrlKey)return;const match=Object.entries(shortcuts).find(([name,v])=>v===pressed&&["select","move","paint","eraser","shape","shapeText","line","arrow","text"].includes(name));if(match){e.preventDefault();const next=match[0] as ToolName;setSelected([]);if(next!=="shape"&&next!=="shapeText")setLinePoints([]);window.dispatchEvent(new CustomEvent("memo:tool",{detail:next}));return}};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k)},[tool,linePoints,lineColor,lineWidth,boardLines,shortcuts]);
+ const beginBoard=(e:React.PointerEvent<Element>)=>{if(readOnly && tool!=="select")return;if(e.button!==0)return;if(tool==="move"){const target=e.target as HTMLElement;if(target.closest(".memo-card,.sidebar,.toolbar,.board-image-item,.shape-item,.line-item,.board-text-item,button,input,textarea,[contenteditable]"))return;startPan(e);return}if(tool==="text"){const target=e.target as HTMLElement;if(target.closest(".memo-card,.board-image-item,.shape-item,.line-item,.board-text-item,.sidebar,.toolbar,button,input,textarea,[contenteditable]"))return;const p=toWorld(e.clientX,e.clientY);const text:BoardText={id:makeId("text"),text:"",x:p.x,y:p.y,width:240,height:60,fontSize:20,color:"#20252d",bold:false};onBoardTextsChange([...boardTexts,text],true);setSelected([{type:"text",id:text.id}]);return}if(tool==="shape"||tool==="shapeText"){const p=toWorld(e.clientX,e.clientY);const parent=cards.find(c=>p.x>=c.x&&p.x<=c.x+c.width&&p.y>=c.y&&p.y<=c.y+cardHeight(c));const s:BoardShape={id:makeId("shape"),kind:shapeKind,x:p.x-75,y:p.y-45,width:150,height:90,fill:"#ffffff",stroke:"transparent",strokeWidth:0,rotation:0,text:(tool==="shapeText"||shapeTextMode)?"":undefined,textColor:"#20252d",textMode:(tool==="shapeText"||shapeTextMode),textFontSize:22,parentCardId:parent?.id};onBoardShapesChange([...boardShapes,s],true);setSelected([{type:"shape",id:s.id}]);return}if(tool==="line"||tool==="arrow"){setLinePoints(v=>[...v,toWorld(e.clientX,e.clientY)]);return}if(tool==="paint"||tool==="eraser")return;if(tool==="select"){const target=e.target as HTMLElement;if(target.closest(".memo-card,.sidebar,.toolbar,.board-image-item,.shape-item,.line-item,.board-text-item,button,input,textarea,[contenteditable]"))return;interaction.current={kind:"marquee",sx:e.clientX,sy:e.clientY};setMarquee({x:e.clientX,y:e.clientY,w:0,h:0});setSelected([])}};
+ const handleWheel=(e:React.WheelEvent<HTMLDivElement>)=>{e.preventDefault();const r=boardRef.current?.getBoundingClientRect();if(!r)return;const wx=(e.clientX-r.left-viewport.x)/viewport.zoom,wy=(e.clientY-r.top-viewport.y)/viewport.zoom;const z=Math.min(2.5,Math.max(.35,viewport.zoom*(e.deltaY>0?.9:1.1)));onViewportChange({x:e.clientX-r.left-wx*z,y:e.clientY-r.top-wy*z,zoom:z})};
+ const deleteSelected=()=>{if(!selected.length)return;const c=new Set(selected.filter(x=>x.type==="card").map(x=>x.id)),im=new Set(selected.filter(x=>x.type==="image").map(x=>x.id)),sh=new Set(selected.filter(x=>x.type==="shape").map(x=>x.id)),ln=new Set(selected.filter(x=>x.type==="line").map(x=>x.id)),tx=new Set(selected.filter(x=>x.type==="text").map(x=>x.id));if(c.size)onCardsChange(cards.filter(x=>!c.has(x.id)),true);if(im.size)onBoardImagesChange(boardImages.filter(x=>!im.has(x.id)),true);if(sh.size)onBoardShapesChange(boardShapes.filter(x=>!sh.has(x.id)),true);if(ln.size)onBoardLinesChange(boardLines.filter(x=>!ln.has(x.id)),true);if(tx.size)onBoardTextsChange(boardTexts.filter(x=>!tx.has(x.id)),true);setSelected([])};
+ const duplicateSelected=()=>{const cs=selected.filter(x=>x.type==="card").map(x=>cards.find(c=>c.id===x.id)).filter(Boolean) as MemoCard[];if(!cs.length)return;const z=Math.max(0,...cards.map(c=>c.zIndex));const clones=cs.map((c,i)=>({...structuredClone(c),id:makeId("card"),x:c.x+30,y:c.y+30,title:`${c.title} のコピー`,favorite:false,zIndex:z+i+1}));onCardsChange([...cards,...clones],true);setSelected(clones.map(c=>({type:"card",id:c.id})))};
+ useEffect(()=>{const k=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;if(t?.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(t?.tagName||""))return;const mod=e.metaKey||e.ctrlKey;if(mod&&e.key.toLowerCase()==="a"){e.preventDefault();setSelected([...cards.map(c=>({type:"card",id:c.id} as ObjectId)),...boardImages.map(x=>({type:"image",id:x.id} as ObjectId)),...boardShapes.map(x=>({type:"shape",id:x.id} as ObjectId)),...boardLines.map(x=>({type:"line",id:x.id} as ObjectId)),...boardTexts.map(x=>({type:"text",id:x.id} as ObjectId))]);return}if(mod&&e.key.toLowerCase()==="c"){const cs=selected.filter(x=>x.type==="card").map(x=>cards.find(c=>c.id===x.id)).filter(Boolean) as MemoCard[];clipboard.current=cs.map(c=>structuredClone(c));return}if(mod&&e.key.toLowerCase()==="v"){if(!clipboard.current.length)return;e.preventDefault();const z=Math.max(0,...cards.map(c=>c.zIndex));const copies=clipboard.current.map((c,i)=>({...structuredClone(c),id:makeId("card"),x:c.x+35,y:c.y+35,title:`${c.title} のコピー`,favorite:false,zIndex:z+i+1}));onCardsChange([...cards,...copies],true);setSelected(copies.map(c=>({type:"card",id:c.id})));return}if(mod&&e.key.toLowerCase()==="d"){e.preventDefault();duplicateSelected();return}if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();deleteSelected();return}if(["ArrowLeft","ArrowRight","ArrowUp","ArrowDown"].includes(e.key)&&selected.length){e.preventDefault();const d=e.shiftKey?10:1,dx=e.key==="ArrowLeft"?-d:e.key==="ArrowRight"?d:0,dy=e.key==="ArrowUp"?-d:e.key==="ArrowDown"?d:0;const nextCards=cards.map(c=>selected.some(s=>s.type==="card"&&s.id===c.id)?{...c,x:c.x+dx,y:c.y+dy}:c);onCardsChange(nextCards,true);onBoardImagesChange(boardImages.map(x=>selected.some(s=>s.type==="image"&&s.id===x.id)?{...x,x:x.x+dx,y:x.y+dy}:x),false);onBoardShapesChange(boardShapes.map(x=>selected.some(s=>s.type==="shape"&&s.id===x.id)?{...x,x:x.x+dx,y:x.y+dy}:x),false);onBoardTextsChange(boardTexts.map(x=>selected.some(s=>s.type==="text"&&s.id===x.id)?{...x,x:x.x+dx,y:x.y+dy}:x),false);onBoardLinesChange(boardLines.map(l=>selected.some(s=>s.type==="line"&&s.id===l.id)?{...l,points:l.points.map(q=>({x:q.x+dx,y:q.y+dy})),startAnchor:undefined,endAnchor:undefined}:updateAnchoredLine(l,nextCards)),false)}};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k)},[selected,cards,boardImages,boardShapes,boardLines,boardTexts]);
+ const deleteCard=(id:string)=>{onCardsChange(cards.filter(c=>c.id!==id),true);setSelected(s=>s.filter(x=>key(x)!==`card:${id}`))};
+ const duplicateCard=(id:string)=>{const c=cards.find(x=>x.id===id);if(!c)return;const copy={...structuredClone(c),id:makeId("card"),x:c.x+35,y:c.y+cardHeight(c)+30,title:`${c.title} のコピー`,favorite:false,zIndex:Math.max(0,...cards.map(x=>x.zIndex))+1};onCardsChange([...cards,copy],true);setSelected([{type:"card",id:copy.id}])};
+ const zOrder=(id:string,mode:"front"|"back"|"forward"|"backward")=>{const c=cards.find(x=>x.id===id);if(!c)return;const max=Math.max(0,...cards.map(x=>x.zIndex)),min=Math.min(0,...cards.map(x=>x.zIndex));let z=c.zIndex;if(mode==="front")z=max+1;if(mode==="back")z=min-1;if(mode==="forward")z=c.zIndex+1;if(mode==="backward")z=c.zIndex-1;onCardsChange(cards.map(x=>x.id===id?{...x,zIndex:z}:x),true)};
+ const addChild=(id:string)=>{const c=cards.find(x=>x.id===id);if(!c)return;const child={id:makeId("child"),title:`小メモ ${c.children.length+1}`,content:"ここをタップすると詳細を表示できます。",expanded:false,images:[],strokes:[],lineHeight:1.35};updateCard(id,{children:[...c.children,child]},true)};
+ const onMeasured=(id:string,height:number)=>{const c=cards.find(x=>x.id===id);if(!c||c.collapsed||height<=c.height+2)return;const r=resizeCardOnly(cards,boardLines,id,c.width,height);onCardsChange(r.cards,false);onBoardLinesChange(r.lines,false)};
+ const deleteImage=(id:string)=>onBoardImagesChange(boardImages.filter(x=>x.id!==id),true);const changeShape=(id:string,patch:Partial<BoardShape>)=>onBoardShapesChange(boardShapes.map(x=>x.id===id?{...x,...patch}:x),true);const deleteShape=(id:string)=>{onBoardShapesChange(boardShapes.filter(x=>x.id!==id),true);setSelected(s=>s.filter(x=>key(x)!==`shape:${id}`))};const changeLine=(id:string,patch:Partial<BoardLine>)=>onBoardLinesChange(boardLines.map(x=>x.id===id?{...x,...patch}:x),true);const deleteLine=(id:string)=>{onBoardLinesChange(boardLines.filter(x=>x.id!==id),true);setSelected(s=>s.filter(x=>key(x)!==`line:${id}`))};const changeText=(id:string,patch:Partial<BoardText>)=>onBoardTextsChange(boardTexts.map(x=>x.id===id?{...x,...patch}:x),false);const deleteText=(id:string)=>{onBoardTextsChange(boardTexts.filter(x=>x.id!==id),true);setSelected(s=>s.filter(x=>key(x)!==`text:${id}`))};
+ const eraseBoardAt=(pts:Point[])=>{const radius=12/viewport.zoom;onBoardStrokesChange(boardStrokes.filter(s=>!pts.some(pt=>pointNearStroke(pt,s,radius))),true)};
+ return <div className={`board-area ${readOnly?"is-readonly":""}`}><Sidebar cards={cards} slides={slides||[]} currentSlideId={currentSlideId} onOpenSlide={onOpenSlide} onRenameSlide={onRenameSlide} onFocus={id=>window.dispatchEvent(new CustomEvent("memo:focus",{detail:{id,nonce:Date.now()}}))} onToggleFavorite={onToggleFavorite}/><main ref={boardRef} className={`board tool-${tool}`} onPointerDown={beginBoard} onWheel={handleWheel}>
+   <div className="board-world" style={{transform:`translate(${viewport.x}px,${viewport.y}px) scale(${viewport.zoom})`}}><div className="board-grid" style={{display:showGrid?"block":"none"}}/>
+    {boardLines.map(x=><LineItem key={x.id} line={x} tool={tool} selected={selectedKeys.has(`line:${x.id}`)} onSelect={id=>selectOne({type:"line",id})} onDragStart={beginLineDrag} onResizeStart={beginLineResize} onChange={changeLine} onDelete={deleteLine}/>)}
+    {boardShapes.map(x=><ShapeItem key={x.id} shape={x} tool={tool} selected={selectedKeys.has(`shape:${x.id}`)} onSelect={id=>selectOne({type:"shape",id})} onDragStart={beginShapeDrag} onResizeStart={beginShapeResize} onChange={changeShape} onDelete={deleteShape}/>)}
+    {boardImages.map(x=><BoardImageItem key={x.id} image={x} tool={tool} selected={selectedKeys.has(`image:${x.id}`)} onSelect={id=>selectOne({type:"image",id})} onDragStart={beginImageDrag} onResizeStart={beginImageResize} onDelete={deleteImage}/>)}
+    {boardTexts.map(x=><BoardTextItem key={x.id} text={x} tool={tool} selected={selectedKeys.has(`text:${x.id}`)} onSelect={id=>selectOne({type:"text",id})} onDragStart={beginTextDrag} onResizeStart={beginTextResize} onChange={changeText} onDelete={deleteText}/>)}
+    {cards.map(c=><MemoCardView key={c.id} card={c} selected={selectedKeys.has(`card:${c.id}`)} zoom={viewport.zoom} tool={tool} paintColor={lineColor} paintWidth={lineWidth} onSelect={id=>selectCard(id)} onChange={updateCard} onToggle={toggleCollapse} onDelete={deleteCard} onDuplicate={duplicateCard} onAddChild={addChild} onDragStart={beginDrag} onResizeStart={beginResizeCard} onPaint={()=>undefined} onMeasured={onMeasured} onZOrder={zOrder}/>)}
+   </div>
+   <PaintOverlay strokes={boardStrokes} viewport={viewport} active={tool==="paint"||tool==="eraser"} mode={tool==="eraser"?"eraser":"paint"} color={lineColor} width={lineWidth} cards={cards} onChange={s=>onBoardStrokesChange(s,true)} onErase={eraseBoardAt}/>
+   <LiveLineLayer points={linePoints} viewport={viewport} color={lineColor} width={lineWidth} arrow={tool==="arrow"}/>
+   {marquee&&<div className="selection-marquee" style={{left:marquee.x-(boardRef.current?.getBoundingClientRect().left||0),top:marquee.y-(boardRef.current?.getBoundingClientRect().top||0),width:marquee.w,height:marquee.h}}/>}
+   {(tool==="line"||tool==="arrow")&&<div className="line-help">クリックで点を追加 · Enterで確定 · Escで取消</div>}
+   {(tool==="paint"||tool==="eraser")&&<div className="line-help">{tool==="paint"?"✎ ペイント中 · 鉛筆ボタンでOFF":"⌫ 消しゴム中 · Eで切替"}</div>}
+ </main></div>
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { BoardText, ToolName } from "../types";
+import { displayBlackWhite } from "../utils";
 
 type Props = {
   text: BoardText;
@@ -10,9 +11,11 @@ type Props = {
   onResizeStart: (e: React.PointerEvent<HTMLDivElement>, id: string) => void;
   onChange: (id: string, p: Partial<BoardText>) => void;
   onDelete: (id: string) => void;
+  theme: "light"|"dark";
+  autoInvert: boolean;
 };
 
-export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onResizeStart, onChange, onDelete }: Props) {
+export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onResizeStart, onChange, onDelete, theme, autoInvert }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const editingRef = useRef(false);
   const lastRenderedText = useRef(text.text);
@@ -27,11 +30,12 @@ export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onR
   }, [text.text]);
 
   const interactive = tool === "select" || tool === "move";
+  const displayColor = displayBlackWhite(text.color, theme, autoInvert);
 
   return (
     <div
       className={`board-text-item ${selected ? "is-selected" : ""}`}
-      style={{ left: text.x, top: text.y, width: text.width, height: text.height, fontSize: text.fontSize, color: text.color, fontWeight: text.bold ? 700 : 400 }}
+      style={{ left: text.x, top: text.y, width: text.width, height: text.height, fontSize: text.fontSize, color: displayColor, fontWeight: text.bold ? 700 : 400 }}
       onPointerDown={(e) => {
         if (interactive) {
           e.stopPropagation();

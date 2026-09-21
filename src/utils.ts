@@ -4,6 +4,7 @@ export const STORAGE_KEY = "memo-board-v5-store";
 export const SHORTCUT_KEY = "memo-board-shortcuts-v1";
 export const THEME_KEY = "vorthink-theme-v1";
 export const HOME_BG_KEY = "vorthink-home-bg-v1";
+export const AUTO_INVERT_KEY = "vorthink-auto-invert-bw-v1";
 export function makeId(prefix="id") { return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,9)}`; }
 export function createChild(overrides: Partial<ChildMemo> = {}): ChildMemo { return { id: makeId("child"), title:"小メモ", content:"", expanded:false, images:[], strokes:[], lineHeight:1.35, ...overrides }; }
 export function createCard(x=0,y=0,overrides:Partial<MemoCard>={}):MemoCard { return { id:makeId("card"), x,y,width:CARD_DEFAULT_WIDTH,height:CARD_DEFAULT_HEIGHT,collapsedHeight:CARD_DEFAULT_COLLAPSED_HEIGHT,title:"新しいメモ",content:"",collapsed:false,color:"white",zIndex:1,favorite:false,children:[],images:[],strokes:[],lineHeight:1.2,...overrides }; }
@@ -16,8 +17,10 @@ export function loadShortcuts(){ const defaults={select:"a",move:"v",paint:"p",e
 export function saveShortcuts(value:ReturnType<typeof loadShortcuts>){try{localStorage.setItem(SHORTCUT_KEY,JSON.stringify(value));}catch{}}
 export function loadTheme():"light"|"dark"{try{return localStorage.getItem(THEME_KEY)==="dark"?"dark":"light"}catch{return "light"}}
 export function saveTheme(value:"light"|"dark"){try{localStorage.setItem(THEME_KEY,value)}catch{}}
-export function loadHomeBackground():"aurora"|"paper"|"dots"|"plain"{try{const v=localStorage.getItem(HOME_BG_KEY);return v==="aurora"||v==="dots"||v==="plain"?v:"plain"}catch{return "plain"}}
-export function saveHomeBackground(value:"aurora"|"paper"|"dots"|"plain"){try{localStorage.setItem(HOME_BG_KEY,value)}catch{}}
+export function loadHomeBackground():"aurora"|"dots"|"plain"{try{const v=localStorage.getItem(HOME_BG_KEY);return v==="aurora"||v==="dots"||v==="plain"?v:"plain"}catch{return "plain"}}
+export function saveHomeBackground(value:"aurora"|"dots"|"plain"){try{localStorage.setItem(HOME_BG_KEY,value)}catch{}}
+export function loadAutoInvert():boolean{try{const v=localStorage.getItem(AUTO_INVERT_KEY);return v===null?true:v!=="false"}catch{return true}}
+export function saveAutoInvert(value:boolean){try{localStorage.setItem(AUTO_INVERT_KEY,String(value))}catch{}}
 export function cardHeight(card:MemoCard){return card.collapsed?card.collapsedHeight:Math.max(card.height,CARD_MIN_HEIGHT);}
 export function childHeight(child:ChildMemo){return child.expanded?150:48;}
 export function normalizeCard(card:MemoCard){return {...card,width:Math.max(CARD_MIN_WIDTH,card.width),height:Math.max(CARD_MIN_HEIGHT,card.height)};}
@@ -46,3 +49,11 @@ export function sortFavoriteCards(cards:MemoCard[]){return [...cards].sort((a,b)
 export function fileToDataUrl(file:File):Promise<string>{return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(String(r.result));r.onerror=reject;r.readAsDataURL(file);});}
 export function readImageSize(src:string):Promise<{width:number;height:number}>{return new Promise(resolve=>{const img=new Image();img.onload=()=>{const max=360;const scale=Math.min(1,max/(img.naturalWidth||max));resolve({width:(img.naturalWidth||max)*scale,height:(img.naturalHeight||260)*scale});};img.onerror=()=>resolve({width:280,height:190});img.src=src;});}
 export function pointNearStroke(p:Point, stroke:Stroke, radius:number){for(const q of stroke.points){if(Math.hypot(p.x-q.x,p.y-q.y)<=radius)return true;}return false;}
+
+export function displayBlackWhite(color:string,theme:"light"|"dark",enabled:boolean):string{
+ if(!enabled || theme!=="dark") return color;
+ const v=color.trim().toLowerCase().replace(/\s+/g,"");
+ if(v==="#20252d"||v==="#000"||v==="#000000"||v==="rgb(32,37,45)") return "#ffffff";
+ if(v==="#fff"||v==="#ffffff"||v==="#fffefe"||v==="#fefefe") return "#20252d";
+ return color;
+}

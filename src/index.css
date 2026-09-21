@@ -368,23 +368,18 @@ html[data-theme="dark"] .settings-panel .secondary-button,html[data-theme="dark"
 /* Home backgrounds */
 .home{position:relative}
 html[data-home-bg="aurora"] .home{background:radial-gradient(circle at 10% 10%,rgba(90,112,255,.3),transparent 30%),radial-gradient(circle at 90% 20%,rgba(0,220,255,.22),transparent 28%),radial-gradient(circle at 50% 100%,rgba(185,105,255,.2),transparent 35%),#eef2ff}
-html[data-home-bg="paper"] .home{background:radial-gradient(circle at 30% 10%,rgba(255,255,255,.9),transparent 35%),#ece8df}
-html[data-home-bg="paper"] .home:before{background-image:radial-gradient(rgba(90,78,60,.08) .8px,transparent .8px);background-size:8px 8px;opacity:.35}
 html[data-home-bg="dots"] .home{background:#f7f8fb}html[data-home-bg="dots"] .home:before{background-image:radial-gradient(rgba(91,99,232,.14) 1px,transparent 1px);background-size:22px 22px;mask-image:none}
 html[data-home-bg="plain"] .home{background:#f7f8fa}html[data-home-bg="plain"] .home:before{display:none}
 html[data-theme="dark"][data-home-bg="aurora"] .home{background:radial-gradient(circle at 15% 10%,rgba(93,93,255,.35),transparent 32%),radial-gradient(circle at 85% 15%,rgba(0,220,255,.2),transparent 30%),#0b1220}
-html[data-theme="dark"][data-home-bg="paper"] .home{background:#1b1a19}html[data-theme="dark"][data-home-bg="dots"] .home{background:#111827}html[data-theme="dark"][data-home-bg="plain"] .home{background:#0f141d}
 
 /* Board backgrounds */
 .board-host{background:var(--board-color,#eef1f5)!important;position:relative}
 .board-host:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0}
 .board-host .board-area{position:relative;z-index:1}
 .board-bg-aurora:before{background:radial-gradient(circle at 20% 10%,rgba(97,115,255,.2),transparent 28%),radial-gradient(circle at 80% 15%,rgba(0,205,255,.14),transparent 30%),radial-gradient(circle at 50% 90%,rgba(180,100,255,.12),transparent 34%)}
-.board-bg-paper:before{background-image:radial-gradient(rgba(100,90,70,.08) .8px,transparent .8px);background-size:8px 8px;opacity:.45}
 .board-bg-dots:before{background-image:radial-gradient(rgba(92,105,145,.20) 1px,transparent 1px);background-size:22px 22px}
 .board-bg-plain:before{display:none}
 html[data-theme="dark"] .board-bg-aurora:before{background:radial-gradient(circle at 20% 10%,rgba(90,100,255,.24),transparent 28%),radial-gradient(circle at 80% 15%,rgba(0,205,255,.12),transparent 30%),radial-gradient(circle at 50% 90%,rgba(180,100,255,.10),transparent 34%)}
-html[data-theme="dark"] .board-bg-paper:before{background-image:radial-gradient(rgba(230,220,200,.07) .8px,transparent .8px)}
 html[data-theme="dark"] .board-bg-dots:before{background-image:radial-gradient(rgba(180,195,220,.14) 1px,transparent 1px)}
 
 /* Transparent Vorthink branding */
@@ -432,11 +427,9 @@ html[data-theme="light"] .home .home-brand-logo{filter:drop-shadow(0 8px 18px rg
 
 /* Home background presets — these are deliberately high-specificity and work in both modes. */
 html[data-home-bg="aurora"] .home{background-color:#edf1ff!important;background-image:radial-gradient(circle at 12% 12%,rgba(91,111,255,.34),transparent 30%),radial-gradient(circle at 88% 16%,rgba(0,215,255,.24),transparent 29%),radial-gradient(circle at 52% 96%,rgba(185,105,255,.20),transparent 35%)!important}
-html[data-home-bg="paper"] .home{background-color:#ece8df!important;background-image:radial-gradient(rgba(85,75,60,.075) .8px,transparent .8px),radial-gradient(circle at 30% 10%,rgba(255,255,255,.8),transparent 38%)!important;background-size:8px 8px,auto!important}
 html[data-home-bg="dots"] .home{background-color:#f7f8fb!important;background-image:radial-gradient(rgba(91,99,232,.18) 1.1px,transparent 1.1px)!important;background-size:22px 22px!important}
 html[data-home-bg="plain"] .home{background-color:#f7f8fa!important;background-image:none!important}
 html[data-theme="dark"][data-home-bg="aurora"] .home{background-color:#09111f!important;background-image:radial-gradient(circle at 15% 10%,rgba(93,93,255,.34),transparent 32%),radial-gradient(circle at 85% 15%,rgba(0,220,255,.20),transparent 30%),radial-gradient(circle at 50% 90%,rgba(180,100,255,.13),transparent 34%)!important}
-html[data-theme="dark"][data-home-bg="paper"] .home{background-color:#1b1a19!important;background-image:radial-gradient(rgba(230,220,200,.07) .8px,transparent .8px)!important;background-size:8px 8px!important}
 html[data-theme="dark"][data-home-bg="dots"] .home{background-color:#111827!important;background-image:radial-gradient(rgba(180,195,220,.16) 1px,transparent 1px)!important;background-size:22px 22px!important}
 html[data-theme="dark"][data-home-bg="plain"] .home{background-color:#0f141d!important;background-image:none!important}
 
@@ -460,7 +453,6 @@ html[data-theme="dark"] .board-host .board{background:transparent!important}
 
 /* Board background presets */
 .board-bg-aurora{background-color:var(--board-color,#eef1f5)!important}
-.board-bg-paper{background-color:var(--board-color,#eef1f5)!important}
 .board-bg-dots{background-color:var(--board-color,#eef1f5)!important}
 .board-bg-plain{background-color:var(--board-color,#eef1f5)!important}
 
@@ -496,10 +488,6 @@ html[data-theme="dark"] .home-background-control select{color:#dfe6f1;background
 
 html[data-home-bg="plain"] .home{background:#f7f8fa!important;background-image:none!important}
 html[data-theme="dark"][data-home-bg="plain"] .home{background:#101722!important;background-image:none!important}
-/* Paper is texture, not a dot pattern: layered fibers, grain and very subtle tonal variation. */
-html[data-home-bg="paper"] .home{background-color:#eee9df!important;background-image:linear-gradient(102deg,rgba(255,255,255,.32) 0%,rgba(255,255,255,0) 34%,rgba(104,91,70,.035) 72%,rgba(255,255,255,.18) 100%),repeating-linear-gradient(0deg,rgba(80,65,45,.018) 0,rgba(80,65,45,.018) 1px,transparent 1px,transparent 5px),repeating-linear-gradient(89deg,rgba(255,255,255,.11) 0,rgba(255,255,255,.11) 1px,transparent 1px,transparent 7px),radial-gradient(circle at 20% 10%,rgba(255,255,255,.65),transparent 38%)!important;background-size:auto,auto,auto,auto!important}
-html[data-home-bg="paper"] .home:before{display:none!important}
-html[data-theme="dark"][data-home-bg="paper"] .home{background-color:#25231f!important;background-image:linear-gradient(102deg,rgba(255,255,255,.035),transparent 35%,rgba(0,0,0,.06) 72%,rgba(255,255,255,.025)),repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 5px),repeating-linear-gradient(89deg,rgba(255,255,255,.014) 0,rgba(255,255,255,.014) 1px,transparent 1px,transparent 7px)!important}
 html[data-home-bg="dots"] .home{background:#f7f8fb!important;background-image:radial-gradient(rgba(91,99,232,.16) 1px,transparent 1px)!important;background-size:22px 22px!important}
 html[data-theme="dark"][data-home-bg="dots"] .home{background:#111827!important;background-image:radial-gradient(rgba(180,195,220,.13) 1px,transparent 1px)!important;background-size:22px 22px!important}
 
@@ -507,11 +495,9 @@ html[data-theme="dark"][data-home-bg="dots"] .home{background:#111827!important;
 .board-bg-plain{background-color:var(--board-color,#f7f8fa)!important;background-image:none!important}
 .board-bg-dots{background-color:var(--board-color,#f7f8fa)!important;background-image:radial-gradient(rgba(91,99,232,.12) 1px,transparent 1px)!important;background-size:24px 24px!important}
 .board-bg-aurora{background-color:var(--board-color,#eef2ff)!important;background-image:radial-gradient(circle at 12% 10%,rgba(95,112,255,.16),transparent 28%),radial-gradient(circle at 88% 14%,rgba(0,210,235,.11),transparent 27%),radial-gradient(circle at 55% 100%,rgba(180,100,255,.09),transparent 35%)!important}
-.board-bg-paper{background-color:var(--board-color,#eee9df)!important;background-image:linear-gradient(102deg,rgba(255,255,255,.26),transparent 34%,rgba(100,85,65,.025) 72%,rgba(255,255,255,.12)),repeating-linear-gradient(0deg,rgba(80,65,45,.016) 0,rgba(80,65,45,.016) 1px,transparent 1px,transparent 5px),repeating-linear-gradient(89deg,rgba(255,255,255,.09) 0,rgba(255,255,255,.09) 1px,transparent 1px,transparent 7px)!important}
 html[data-theme="dark"] .board-bg-plain{background-color:var(--board-color,#151b26)!important;background-image:none!important}
 html[data-theme="dark"] .board-bg-dots{background-color:var(--board-color,#151b26)!important;background-image:radial-gradient(rgba(190,205,225,.11) 1px,transparent 1px)!important}
 html[data-theme="dark"] .board-bg-aurora{background-color:var(--board-color,#151b26)!important;background-image:radial-gradient(circle at 12% 10%,rgba(95,112,255,.13),transparent 28%),radial-gradient(circle at 88% 14%,rgba(0,210,235,.08),transparent 27%),radial-gradient(circle at 55% 100%,rgba(180,100,255,.06),transparent 35%)!important}
-html[data-theme="dark"] .board-bg-paper{background-color:var(--board-color,#25231f)!important;background-image:linear-gradient(102deg,rgba(255,255,255,.025),transparent 34%,rgba(0,0,0,.04) 72%,rgba(255,255,255,.02)),repeating-linear-gradient(0deg,rgba(255,255,255,.014) 0,rgba(255,255,255,.014) 1px,transparent 1px,transparent 5px),repeating-linear-gradient(89deg,rgba(255,255,255,.012) 0,rgba(255,255,255,.012) 1px,transparent 1px,transparent 7px)!important}
 
 /* Dark mode uses near-white for text only; surfaces stay charcoal/navy-gray. */
 html[data-theme="dark"] .toolbar-button,html[data-theme="dark"] .back-button{background:#1c2635!important;color:#e9eef7!important;border-color:#344055!important}
@@ -596,3 +582,11 @@ html[data-theme="dark"] .shortcut-row{color:#dce5f1!important}
 html[data-theme="dark"] .settings-panel code{color:#b8c4d6!important;background:#202a39!important}
 html[data-theme="dark"] .image-size-popover button{background:#202a39!important;color:#edf2f8!important}
 html[data-theme="dark"] .board-text-content{background:transparent!important}
+
+/* Vorthink v29: shared library + dark-mode auto inversion */
+.settings-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 0;border-top:1px solid #e1e5ec}.settings-toggle-row span{display:flex;flex-direction:column;gap:4px}.settings-toggle-row strong{font-size:14px}.settings-toggle-row small{color:#7d8797;line-height:1.45}.settings-toggle-row input{width:44px;height:24px;accent-color:#6674ee;cursor:pointer;flex:0 0 auto}
+html[data-theme="dark"] .settings-toggle-row{border-color:#2d374a}.settings-toggle-row strong{color:inherit}.settings-toggle-row small{color:#8f9caf}
+.shared-library-page{padding:26px 30px 40px}.shared-page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;margin-bottom:22px}.shared-page-head h2{margin:5px 0 6px;font-size:28px}.shared-page-head p{margin:0;color:#7b8595}.shared-page-search{width:min(380px,42vw);height:42px;display:flex;align-items:center;gap:9px;border:1px solid #d8deea;background:#fff;border-radius:12px;padding:0 13px}.shared-page-search span{font-size:20px;color:#8a94a4}.shared-page-search input{border:0;outline:0;background:transparent;width:100%;font-size:14px;color:#20252d}.shared-people-strip{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:24px}.shared-person-avatar-button{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:4px 7px;border-radius:10px;color:inherit;cursor:pointer}.shared-person-avatar-button:hover{background:#eef2f8}.shared-person-avatar,.shared-detail-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#dce4f4;color:#3f4b68;font-weight:800}.shared-person-avatar img,.shared-detail-avatar img,.shared-mini-avatar img{width:100%;height:100%;object-fit:cover}.shared-board-list{display:grid;gap:10px}.shared-board-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 18px;border:1px solid #dce2eb;background:#fff;border-radius:14px}.shared-board-row>div:first-child{display:flex;flex-direction:column;gap:5px}.shared-board-row span{font-size:12px;color:#8a94a3}.shared-row-persons{display:flex;align-items:center;gap:7px}.shared-mini-avatar{width:32px;height:32px;border-radius:50%;border:2px solid #fff;background:#dce4f4;overflow:hidden;padding:0;display:grid;place-items:center;color:#45516b;font-weight:800;cursor:pointer}.shared-premium-lock{max-width:620px;margin:90px auto;padding:38px;text-align:center;border:1px solid #dce2eb;border-radius:20px;background:#fff;box-shadow:0 16px 45px rgba(30,40,60,.08)}.shared-lock-icon{width:54px;height:54px;border-radius:16px;margin:0 auto 16px;display:grid;place-items:center;background:#eef0ff;color:#5968df;font-size:25px}.shared-premium-lock h2{margin:0 0 10px}.shared-premium-lock p{color:#7b8595;line-height:1.7}.shared-person-detail-modal{text-align:center}.shared-detail-avatar{width:72px;height:72px;margin:0 auto 12px;font-size:26px}.shared-detail-list{margin:20px 0;text-align:left;border-top:1px solid #e0e5ed}.shared-detail-list strong{display:block;padding:12px 0 8px}.shared-detail-list button{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid #e0e5ed;background:transparent;cursor:pointer;color:inherit}.shared-detail-list button:hover{background:#f1f4f9}
+html[data-theme="dark"] .shared-page-head p,html[data-theme="dark"] .shared-page-search span,html[data-theme="dark"] .shared-board-row span{color:#8f9caf}.shared-page-search{color:#e8edf5}.shared-board-row{background:#182131;border-color:#303c50}.shared-page-search{background:#182131;border-color:#354157}.shared-page-search input{color:#e8edf5}.shared-person-avatar-button:hover{background:#232e43}.shared-person-avatar,.shared-mini-avatar{background:#2b374a;color:#e8edf5}.shared-mini-avatar{border-color:#182131}.shared-premium-lock{background:#182131;border-color:#303c50;box-shadow:none}.shared-premium-lock p{color:#9aa8bb}.shared-detail-list{border-color:#303c50}.shared-detail-list button{border-color:#303c50}.shared-detail-list button:hover{background:#202a3b}
+/* Keep the auto-invert scope limited to object colors; card surfaces are never inverted. */
+html[data-theme="dark"][data-auto-invert="on"] .shape-text-editor{mix-blend-mode:normal}

@@ -22,7 +22,7 @@ type Interaction=
  |{kind:"resize-text";id:string;sx:number;sy:number;width:number;height:number}
  |{kind:"marquee";sx:number;sy:number}
  |null;
-type Props={cards:MemoCard[];boardStrokes:Stroke[];boardImages:BoardImage[];boardShapes:BoardShape[];boardLines:BoardLine[];boardTexts:BoardText[];viewport:Viewport;showGrid:boolean;tool:ToolName;lineColor:string;lineWidth:number;onViewportChange:(v:Viewport)=>void;onCardsChange:(c:MemoCard[],history?:boolean)=>void;onBoardStrokesChange:(s:Stroke[],history?:boolean)=>void;onBoardImagesChange:(i:BoardImage[],history?:boolean)=>void;onBoardShapesChange:(s:BoardShape[],history?:boolean)=>void;onBoardLinesChange:(s:BoardLine[],history?:boolean)=>void;onBoardTextsChange:(t:BoardText[],history?:boolean)=>void;onToggleFavorite:(id:string)=>void;onFocusRequest?:{id:string;nonce:number}|null;shortcuts:Record<string,string>;slides?:import("../types").BoardDocument[];currentSlideId?:string;onOpenSlide?:(id:string,cardId?:string)=>void;onRenameSlide?:(id:string)=>void;readOnly?:boolean};
+type Props={cards:MemoCard[];boardStrokes:Stroke[];boardImages:BoardImage[];boardShapes:BoardShape[];boardLines:BoardLine[];boardTexts:BoardText[];viewport:Viewport;showGrid:boolean;tool:ToolName;lineColor:string;lineWidth:number;onViewportChange:(v:Viewport)=>void;onCardsChange:(c:MemoCard[],history?:boolean)=>void;onBoardStrokesChange:(s:Stroke[],history?:boolean)=>void;onBoardImagesChange:(i:BoardImage[],history?:boolean)=>void;onBoardShapesChange:(s:BoardShape[],history?:boolean)=>void;onBoardLinesChange:(s:BoardLine[],history?:boolean)=>void;onBoardTextsChange:(t:BoardText[],history?:boolean)=>void;onToggleFavorite:(id:string)=>void;onFocusRequest?:{id:string;nonce:number}|null;shortcuts:Record<string,string>;slides?:import("../types").BoardDocument[];currentSlideId?:string;onOpenSlide?:(id:string,cardId?:string)=>void;onRenameSlide?:(id:string)=>void;readOnly?:boolean;autoInvert?:boolean;theme?:"light"|"dark"};
 function key(o:ObjectId){return `${o.type}:${o.id}`}
 function rectOf(o:ObjectId,cards:MemoCard[],images:BoardImage[],shapes:BoardShape[],lines:BoardLine[],texts:BoardText[]){if(o.type==="card"){const c=cards.find(x=>x.id===o.id)!;return{x:c.x,y:c.y,w:c.width,h:cardHeight(c)}}if(o.type==="image"){const x=images.find(v=>v.id===o.id)!;return{x:x.x,y:x.y,w:x.width,h:x.height}}if(o.type==="shape"){const x=shapes.find(v=>v.id===o.id)!;return{x:x.x,y:x.y,w:x.width,h:x.height}}if(o.type==="text"){const x=texts.find(v=>v.id===o.id)!;return{x:x.x,y:x.y,w:x.width,h:x.height}}const x=lines.find(v=>v.id===o.id)!;const xs=x.points.map(p=>p.x),ys=x.points.map(p=>p.y);return{x:Math.min(...xs),y:Math.min(...ys),w:Math.max(8,Math.max(...xs)-Math.min(...xs)),h:Math.max(8,Math.max(...ys)-Math.min(...ys))}}
 function intersects(a:{x:number;y:number;w:number;h:number},b:{x:number;y:number;w:number;h:number}){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
@@ -34,7 +34,7 @@ function resizeCardOnly(cards:MemoCard[],lines:BoardLine[],targetId:string,newWi
 function insideCard(p:Point,cards:MemoCard[]){return cards.some(c=>p.x>=c.x&&p.x<=c.x+c.width&&p.y>=c.y&&p.y<=c.y+cardHeight(c))}
 
 export function Board(p:Props){
- const {cards,boardStrokes,boardImages,boardShapes,boardLines,boardTexts,viewport,showGrid,tool,lineColor,lineWidth,onViewportChange,onCardsChange,onBoardStrokesChange,onBoardImagesChange,onBoardShapesChange,onBoardLinesChange,onBoardTextsChange,onToggleFavorite,onFocusRequest,shortcuts,slides,currentSlideId,onOpenSlide,onRenameSlide,readOnly}=p;
+ const {cards,boardStrokes,boardImages,boardShapes,boardLines,boardTexts,viewport,showGrid,tool,lineColor,lineWidth,onViewportChange,onCardsChange,onBoardStrokesChange,onBoardImagesChange,onBoardShapesChange,onBoardLinesChange,onBoardTextsChange,onToggleFavorite,onFocusRequest,shortcuts,slides,currentSlideId,onOpenSlide,onRenameSlide,readOnly,autoInvert=false,theme="light"}=p;
  const boardRef=useRef<HTMLDivElement>(null);const interaction=useRef<Interaction>(null);const [selected,setSelected]=useState<ObjectId[]>([]);const [marquee,setMarquee]=useState<{x:number;y:number;w:number;h:number}|null>(null);const [linePoints,setLinePoints]=useState<Point[]>([]);const [shapeKind,setShapeKind]=useState<BoardShape["kind"]>("rectangle");const [shapeTextMode,setShapeTextMode]=useState(false);const clipboard=useRef<MemoCard[]>([]);const selectedKeys=new Set(selected.map(key));
  const toWorld=(clientX:number,clientY:number):Point=>{const r=boardRef.current?.getBoundingClientRect();if(!r)return{x:0,y:0};return{x:(clientX-r.left-viewport.x)/viewport.zoom,y:(clientY-r.top-viewport.y)/viewport.zoom}};
  useEffect(()=>{const f=(e:Event)=>{const d=(e as CustomEvent).detail as {kind:BoardShape["kind"];textMode?:boolean}|BoardShape["kind"];if(typeof d==="string"){setShapeKind(d);setShapeTextMode(false)}else if(d){setShapeKind(d.kind);setShapeTextMode(!!d.textMode)}};window.addEventListener("memo:shape",f);return()=>window.removeEventListener("memo:shape",f)},[]);
@@ -47,18 +47,17 @@ export function Board(p:Props){
  const startsFor=(objects:ObjectId[])=>{const starts:Record<string,Pos>={};objects.forEach(o=>{const r=rectOf(o,cards,boardImages,boardShapes,boardLines,boardTexts);if(r)starts[key(o)]={x:r.x,y:r.y}});return starts};
  const beginDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();selectCard(id,e.shiftKey);const objects:ObjectId[]=selected.some(x=>key(x)===`card:${id}`)?selected:[{type:"card",id}];interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects,starts:startsFor(objects)}};
  const beginImageDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();selectOne({type:"image",id},e.shiftKey);interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"image",id}],starts:startsFor([{type:"image",id}])}};
- const beginShapeDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();try{e.currentTarget.setPointerCapture(e.pointerId)}catch{};selectOne({type:"shape",id},e.shiftKey);const r=rectOf({type:"shape",id},cards,boardImages,boardShapes,boardLines,boardTexts);const w=toWorld(e.clientX,e.clientY);interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"shape",id}],starts:startsFor([{type:"shape",id}]),offsets:r?{[`shape:${id}`]:{x:w.x-r.x,y:w.y-r.y}}:undefined}};
+ const beginShapeDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();try{e.currentTarget.setPointerCapture(e.pointerId)}catch{};selectOne({type:"shape",id},e.shiftKey);interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"shape",id}],starts:startsFor([{type:"shape",id}])}};
  const beginTextDrag=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();selectOne({type:"text",id},e.shiftKey);interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"text",id}],starts:startsFor([{type:"text",id}])}};
  const beginLineDrag=(e:React.PointerEvent<Element>,id:string)=>{
    if(!movable)return;
    e.preventDefault();e.stopPropagation();
+   try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}
    selectOne({type:"line",id},e.shiftKey);
    const v=boardLines.find(x=>x.id===id);
    if(v){
-     const b=rectOf({type:"line",id},cards,boardImages,boardShapes,boardLines,boardTexts);
-     const grab=toWorld(e.clientX,e.clientY);
      onBoardLinesChange(boardLines.map(l=>l.id===id?{...l,startAnchor:undefined,endAnchor:undefined}:l),false);
-     interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"line",id}],starts:{[`line:${id}`]:{x:b.x,y:b.y}},linePoints:{[id]:v.points.map(q=>({...q}))},lineGrab:grab};
+     interaction.current={kind:"drag",sx:e.clientX,sy:e.clientY,objects:[{type:"line",id}],starts:startsFor([{type:"line",id}]),linePoints:{[id]:v.points.map(q=>({...q}))}};
    }
  };
  const beginResizeCard=(e:React.PointerEvent<Element>,id:string)=>{if(!movable)return;e.preventDefault();e.stopPropagation();const c=cards.find(x=>x.id===id);if(c){selectOne({type:"card",id});interaction.current={kind:"resize-card",id,sx:e.clientX,sy:e.clientY,width:c.width,height:c.height}}};
@@ -72,11 +71,7 @@ export function Board(p:Props){
        if(!lineIds.has(l.id))return updateAnchoredLine(l,nextCards);
        const original=i.linePoints?.[l.id];
        if(!original)return l;
-       const grab=i.lineGrab;
-       if(!grab)return {...l,points:original.map(q=>({x:q.x+dx,y:q.y+dy})),startAnchor:undefined,endAnchor:undefined};
-       const now=toWorld(e.clientX,e.clientY);
-       const mdx=now.x-grab.x,mdy=now.y-grab.y;
-       return {...l,points:original.map(q=>({x:q.x+mdx,y:q.y+mdy})),startAnchor:undefined,endAnchor:undefined};
+       return {...l,points:original.map(q=>({x:q.x+dx,y:q.y+dy})),startAnchor:undefined,endAnchor:undefined};
      }),false)}
  else if(i.kind==="resize-card"){const r=resizeCardOnly(cards,boardLines,i.id,Math.max(260,i.width+dx),Math.max(160,i.height+dy));onCardsChange(r.cards,false);onBoardLinesChange(r.lines,false)}
  else if(i.kind==="resize-image")onBoardImagesChange(boardImages.map(x=>x.id===i.id?{...x,width:Math.max(80,i.width+dx),height:Math.max(60,i.height+dy)}:x),false);
@@ -100,10 +95,10 @@ export function Board(p:Props){
  const eraseBoardAt=(pts:Point[])=>{const radius=12/viewport.zoom;onBoardStrokesChange(boardStrokes.filter(s=>!pts.some(pt=>pointNearStroke(pt,s,radius))),true)};
  return <div className={`board-area ${readOnly?"is-readonly":""}`}><Sidebar cards={cards} slides={slides||[]} currentSlideId={currentSlideId} onOpenSlide={onOpenSlide} onRenameSlide={onRenameSlide} onFocus={id=>window.dispatchEvent(new CustomEvent("memo:focus",{detail:{id,nonce:Date.now()}}))} onToggleFavorite={onToggleFavorite}/><main ref={boardRef} className={`board tool-${tool}`} onPointerDown={beginBoard} onWheel={handleWheel}>
    <div className="board-world" style={{transform:`translate(${viewport.x}px,${viewport.y}px) scale(${viewport.zoom})`}}><div className="board-grid" style={{display:showGrid?"block":"none"}}/>
-    {boardLines.map(x=><LineItem key={x.id} line={x} tool={tool} selected={selectedKeys.has(`line:${x.id}`)} onSelect={id=>selectOne({type:"line",id})} onDragStart={beginLineDrag} onResizeStart={beginLineResize} onChange={changeLine} onDelete={deleteLine}/>)}
-    {boardShapes.map(x=><ShapeItem key={x.id} shape={x} tool={tool} selected={selectedKeys.has(`shape:${x.id}`)} onSelect={id=>selectOne({type:"shape",id})} onDragStart={beginShapeDrag} onResizeStart={beginShapeResize} onChange={changeShape} onDelete={deleteShape}/>)}
+    {boardLines.map(x=><LineItem key={x.id} line={x} tool={tool} selected={selectedKeys.has(`line:${x.id}`)} onSelect={id=>selectOne({type:"line",id})} onDragStart={beginLineDrag} onResizeStart={beginLineResize} theme={theme} autoInvert={autoInvert} onChange={changeLine} onDelete={deleteLine}/>)}
+    {boardShapes.map(x=><ShapeItem key={x.id} shape={x} tool={tool} selected={selectedKeys.has(`shape:${x.id}`)} onSelect={id=>selectOne({type:"shape",id})} onDragStart={beginShapeDrag} onResizeStart={beginShapeResize} onChange={changeShape} theme={theme} autoInvert={autoInvert} onDelete={deleteShape}/>)}
     {boardImages.map(x=><BoardImageItem key={x.id} image={x} tool={tool} selected={selectedKeys.has(`image:${x.id}`)} onSelect={id=>selectOne({type:"image",id})} onDragStart={beginImageDrag} onResizeStart={beginImageResize} onDelete={deleteImage}/>)}
-    {boardTexts.map(x=><BoardTextItem key={x.id} text={x} tool={tool} selected={selectedKeys.has(`text:${x.id}`)} onSelect={id=>selectOne({type:"text",id})} onDragStart={beginTextDrag} onResizeStart={beginTextResize} onChange={changeText} onDelete={deleteText}/>)}
+    {boardTexts.map(x=><BoardTextItem key={x.id} text={x} tool={tool} selected={selectedKeys.has(`text:${x.id}`)} onSelect={id=>selectOne({type:"text",id})} onDragStart={beginTextDrag} onResizeStart={beginTextResize} onChange={changeText} theme={theme} autoInvert={autoInvert} onDelete={deleteText}/>)}
     {cards.map(c=><MemoCardView key={c.id} card={c} selected={selectedKeys.has(`card:${c.id}`)} zoom={viewport.zoom} tool={tool} paintColor={lineColor} paintWidth={lineWidth} onSelect={id=>selectCard(id)} onChange={updateCard} onToggle={toggleCollapse} onDelete={deleteCard} onDuplicate={duplicateCard} onAddChild={addChild} onDragStart={beginDrag} onResizeStart={beginResizeCard} onPaint={()=>undefined} onMeasured={onMeasured} onZOrder={zOrder}/>)}
    </div>
    <PaintOverlay strokes={boardStrokes} viewport={viewport} active={tool==="paint"||tool==="eraser"} mode={tool==="eraser"?"eraser":"paint"} color={lineColor} width={lineWidth} cards={cards} onChange={s=>onBoardStrokesChange(s,true)} onErase={eraseBoardAt}/>

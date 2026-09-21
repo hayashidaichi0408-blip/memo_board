@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardShape, ToolName } from "../types";
+import { displayBlackWhite } from "../utils";
 
-type Props={shape:BoardShape;tool:ToolName;selected:boolean;onSelect:(id:string)=>void;onDragStart:(e:React.PointerEvent<Element>,id:string)=>void;onResizeStart:(e:React.PointerEvent<Element>,id:string)=>void;onChange:(id:string,p:Partial<BoardShape>)=>void;onDelete:(id:string)=>void};
+type Props={shape:BoardShape;tool:ToolName;selected:boolean;onSelect:(id:string)=>void;onDragStart:(e:React.PointerEvent<Element>,id:string)=>void;onResizeStart:(e:React.PointerEvent<Element>,id:string)=>void;onChange:(id:string,p:Partial<BoardShape>)=>void;onDelete:(id:string)=>void;theme:"light"|"dark";autoInvert:boolean};
 
 const FILL_COLORS=["#ffffff","#eef5ff","#fff9dd","#edf9f1","#fff0f6","#f4efff","#e8eef8","#f1f1f1","#ffe8d6","#e5f7f4","#f0e7ff","#ffe3e3"];
 
-function shapeBody(s:BoardShape){
- const common={fill:s.fill,stroke:"none",strokeWidth:0};
+function shapeBody(s:BoardShape,fill:string){
+ const common={fill,stroke:"none",strokeWidth:0};
  if(s.kind==="circle"||s.kind==="ellipse") return <ellipse cx={s.width/2} cy={s.height/2} rx={Math.max(1,s.width/2)} ry={Math.max(1,s.height/2)} {...common}/>;
  if(s.kind==="diamond") return <polygon points={`${s.width/2},2 ${s.width-2},${s.height/2} ${s.width/2},${s.height-2} 2,${s.height/2}`} {...common}/>;
  if(s.kind==="triangle") return <polygon points={`${s.width/2},2 ${s.width-2},${s.height-2} 2,${s.height-2}`} {...common}/>;
@@ -20,7 +21,7 @@ function shapeBody(s:BoardShape){
  return <rect x={0} y={0} width={Math.max(1,s.width)} height={Math.max(1,s.height)} rx={s.kind==="rounded"?18:0} {...common}/>;
 }
 
-export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStart,onChange,onDelete}:Props){
+export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStart,onChange,onDelete,theme,autoInvert}:Props){
  const [colorMenu,setColorMenu]=useState(false);
  const [editing,setEditing]=useState(false);
  const textRef=useRef<HTMLDivElement>(null);
@@ -28,6 +29,8 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
  const lastText=useRef(shape.text||"");
  const interactive=tool==="select"||tool==="move";
  const hasText=shape.textMode===true;
+ const displayFill=displayBlackWhite(shape.fill,theme,autoInvert);
+ const displayTextColor=displayBlackWhite(shape.textColor||"#20252d",theme,autoInvert);
  useEffect(()=>{
    if(textRef.current && !editingRef.current){
      const next=shape.text||"";
@@ -41,32 +44,20 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
    style={{left:shape.x,top:shape.y,width:shape.width,height:shape.height,transform:`rotate(${shape.rotation}deg)`}}
    onPointerDown={e=>{if(interactive)onSelect(shape.id)}}
    onContextMenu={e=>{e.preventDefault();setColorMenu(true)}}
+   onDoubleClick={e=>{if(!hasText||!interactive)return;const target=e.target as HTMLElement;if(!target.closest(".shape-text-editor"))return;e.preventDefault();e.stopPropagation();editingRef.current=true;setEditing(true);onSelect(shape.id);requestAnimationFrame(()=>{const el=textRef.current;if(!el)return;el.focus();const sel=window.getSelection();if(sel){sel.removeAllRanges();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);sel.addRange(r)}})}}
  >
-   <svg width="100%" height="100%" viewBox={`0 0 ${shape.width} ${shape.height}`} onPointerDown={e=>{if(interactive)onDragStart(e,shape.id)}}>{shapeBody(shape)}</svg>
+   <svg width="100%" height="100%" viewBox={`0 0 ${shape.width} ${shape.height}`} onPointerDown={e=>{if(interactive)onDragStart(e,shape.id)}}>{shapeBody(shape,displayFill)}</svg>
    {hasText&&<div
      ref={textRef}
      className={`shape-text-editor ${editing?"is-editing":""}`}
      contentEditable={editing}
      suppressContentEditableWarning
-     style={{color:shape.textColor||"#20252d",fontSize:shape.textFontSize||22,fontWeight:800}}
+     style={{color:displayTextColor,fontSize:shape.textFontSize||22,fontWeight:800}}
      onPointerDown={e=>{
        if(editing){e.stopPropagation();return;}
-       if(interactive){e.preventDefault();e.stopPropagation();onSelect(shape.id);}
+       if(interactive){e.stopPropagation();onDragStart(e,shape.id);}
      }}
-     onDoubleClick={e=>{
-       if(!interactive)return;
-       e.preventDefault();e.stopPropagation();
-       editingRef.current=true;
-       setEditing(true);
-       onSelect(shape.id);
-       requestAnimationFrame(()=>{
-         const el=textRef.current;
-         if(!el)return;
-         el.focus();
-         const sel=window.getSelection();
-         if(sel){sel.removeAllRanges();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);sel.addRange(r);}
-       });
-     }}
+     
      onFocus={()=>{editingRef.current=true;setEditing(true)}}
      onBlur={()=>{editingRef.current=false;setEditing(false)}}
      onInput={e=>{const value=e.currentTarget.innerText;lastText.current=value;onChange(shape.id,{text:value})}}

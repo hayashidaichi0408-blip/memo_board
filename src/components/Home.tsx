@@ -63,7 +63,7 @@ function ToolGuidePage({theme,language}:{theme:ThemeMode;language:Language}){ co
    <div className="tool-guide-note"><strong>範囲選択のポイント</strong><span>選択ツールでキャンバスの空いている場所からドラッグしてください。カーソル位置から薄い青い半透明の範囲が伸び、その範囲に触れたオブジェクトが選択されます。</span></div>
  </section>;
 }
-export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,onCreate,onCreateSlide,onRename,onRenameDeck,onDelete,onCreateFromSearch,onSetLabels,onToggleBoardFavorite,onShare,onRemoveShare,onGrantPremium,onSignOut,theme,onToggleTheme,language,homeBackground,onHomeBackgroundChange}:Props){
+export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,onCreate,onCreateSlide,onRename,onRenameDeck,onDelete,onCreateFromSearch,onSetLabels,onToggleBoardFavorite,onShare,onRemoveShare,onGrantPremium,onSignOut,theme,onToggleTheme,language,onLanguageChange,homeBackground,onHomeBackgroundChange}:Props){
  const [query,setQuery]=useState("");
  const [field,setField]=useState<"boardTitle"|"slideTitle"|"cardTitle"|"content">("cardTitle");
  const [filter,setFilter]=useState<string>("all");

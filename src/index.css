@@ -546,3 +546,53 @@ html[data-theme="dark"] .settings-panel .secondary-button,html[data-theme="dark"
 .tool-guide-note{margin-top:16px;padding:15px 17px;border-radius:14px;background:#eef3ff;border:1px solid #d7e0ff;display:grid;gap:5px}.tool-guide-note strong{font-size:12px;color:#4459a9}.tool-guide-note span{font-size:11px;line-height:1.6;color:#64708a}
 html[data-theme="dark"] .tool-guide-card{background:#182131!important;border-color:#303c50!important}.tool-guide-page.dark .tool-guide-card{background:#182131}.tool-guide-page.dark .tool-guide-icon-box{background:#202b3c;border-color:#354157;color:#e8edf5}.tool-guide-page.dark .tool-guide-card p{color:#9aa8bb}.tool-guide-page.dark .tool-guide-page-head p{color:#93a0b3}.tool-guide-page.dark .tool-guide-note{background:#202a40;border-color:#34446b}.tool-guide-page.dark .tool-guide-note strong{color:#aebaff}.tool-guide-page.dark .tool-guide-note span{color:#a2aec0}
 @media(max-width:760px){.tool-guide-cards{grid-template-columns:1fr}.home-background-control span{display:none}.home-background-control{padding:0 7px}}
+
+/* Vorthink v28: dark mode surfaces stay dark; white is reserved for readable text. */
+html[data-theme="dark"] .memo-card--white{background:#242d3b!important}
+html[data-theme="dark"] .memo-card--blue{background:#263447!important}
+html[data-theme="dark"] .memo-card--yellow{background:#3a3728!important}
+html[data-theme="dark"] .memo-card--green{background:#25382f!important}
+html[data-theme="dark"] .memo-card--pink{background:#382b36!important}
+html[data-theme="dark"] .memo-card--purple{background:#302d42!important}
+html[data-theme="dark"] .memo-card,
+html[data-theme="dark"] .memo-card-body,
+html[data-theme="dark"] .card-editor,
+html[data-theme="dark"] .editor-toolbar,
+html[data-theme="dark"] .rich-editor{color:#edf2f8!important}
+html[data-theme="dark"] .collapse-button,
+html[data-theme="dark"] .more-button,
+html[data-theme="dark"] .header-favorite{background:#2b3545!important;color:#e9eef7!important}
+html[data-theme="dark"] .card-menu,
+html[data-theme="dark"] .shape-color-menu,
+html[data-theme="dark"] .line-controls,
+html[data-theme="dark"] .shape-controls,
+html[data-theme="dark"] .board-text-controls,
+html[data-theme="dark"] .settings-panel,
+html[data-theme="dark"] .secondary-button,
+html[data-theme="dark"] .shortcut-key,
+html[data-theme="dark"] .shape-font-size,
+html[data-theme="dark"] .line-controls select,
+html[data-theme="dark"] .line-controls button,
+html[data-theme="dark"] .shape-controls select,
+html[data-theme="dark"] .shape-controls button,
+html[data-theme="dark"] .board-text-controls button{background:#202a39!important;color:#edf2f8!important;border-color:#39475b!important}
+html[data-theme="dark"] .card-menu>button:hover{background:#2b3546!important}
+html[data-theme="dark"] .editor-toolbar button:hover{background:#2b3546!important}
+html[data-theme="dark"] .selection-marquee{box-shadow:none!important;background:rgba(93,125,255,.12)!important}
+html[data-theme="dark"] .shape-text-editor{background:transparent!important}
+html[data-theme="dark"] .shape-text-editor:empty::before{color:rgba(240,245,252,.42)!important}
+html[data-theme="dark"] .shape-item svg [fill="#ffffff"]{fill:#2a3443!important}
+html[data-theme="dark"] .shape-item svg [fill="#fff"]{fill:#2a3443!important}
+html[data-theme="dark"] .line-item.is-selected{outline-color:rgba(125,150,255,.9)!important}
+html[data-theme="dark"] .board-image-item.is-selected,
+html[data-theme="dark"] .shape-item.is-selected,
+html[data-theme="dark"] .board-text-item.is-selected{outline-color:#7186ff!important}
+html[data-theme="dark"] .settings-header>button{background:#202a39!important;color:#edf2f8!important}
+html[data-theme="dark"] .settings-footer{background:#151d2a!important;border-color:#2d374a!important}
+html[data-theme="dark"] .settings-section,
+html[data-theme="dark"] .settings-header{border-color:#2d374a!important}
+html[data-theme="dark"] .settings-list,
+html[data-theme="dark"] .shortcut-row{color:#dce5f1!important}
+html[data-theme="dark"] .settings-panel code{color:#b8c4d6!important;background:#202a39!important}
+html[data-theme="dark"] .image-size-popover button{background:#202a39!important;color:#edf2f8!important}
+html[data-theme="dark"] .board-text-content{background:transparent!important}

@@ -22,6 +22,7 @@ function shapeBody(s:BoardShape){
 
 export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStart,onChange,onDelete}:Props){
  const [colorMenu,setColorMenu]=useState(false);
+ const [editing,setEditing]=useState(false);
  const textRef=useRef<HTMLDivElement>(null);
  const editingRef=useRef(false);
  const lastText=useRef(shape.text||"");
@@ -34,7 +35,6 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
      lastText.current=next;
    }
  },[shape.text,hasText]);
- useEffect(()=>{if(hasText && selected && textRef.current && !shape.text){requestAnimationFrame(()=>textRef.current?.focus())}},[hasText,selected,shape.id]);
  useEffect(()=>{if(!colorMenu)return;const close=()=>setColorMenu(false);window.addEventListener("pointerdown",close);return()=>window.removeEventListener("pointerdown",close)},[colorMenu]);
  return <div
    className={`shape-item ${selected?"is-selected":""} ${hasText?"shape-item-with-text":""}`}
@@ -45,13 +45,30 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
    <svg width="100%" height="100%" viewBox={`0 0 ${shape.width} ${shape.height}`} onPointerDown={e=>{if(interactive)onDragStart(e,shape.id)}}>{shapeBody(shape)}</svg>
    {hasText&&<div
      ref={textRef}
-     className="shape-text-editor"
-     contentEditable={interactive}
+     className={`shape-text-editor ${editing?"is-editing":""}`}
+     contentEditable={editing}
      suppressContentEditableWarning
      style={{color:shape.textColor||"#20252d",fontSize:shape.textFontSize||22,fontWeight:800}}
-     onPointerDown={e=>{e.stopPropagation();if(tool==="move")e.preventDefault()}}
-     onFocus={()=>{editingRef.current=true}}
-     onBlur={()=>{editingRef.current=false}}
+     onPointerDown={e=>{
+       if(editing){e.stopPropagation();return;}
+       if(interactive){e.preventDefault();e.stopPropagation();onSelect(shape.id);}
+     }}
+     onDoubleClick={e=>{
+       if(!interactive)return;
+       e.preventDefault();e.stopPropagation();
+       editingRef.current=true;
+       setEditing(true);
+       onSelect(shape.id);
+       requestAnimationFrame(()=>{
+         const el=textRef.current;
+         if(!el)return;
+         el.focus();
+         const sel=window.getSelection();
+         if(sel){sel.removeAllRanges();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);sel.addRange(r);}
+       });
+     }}
+     onFocus={()=>{editingRef.current=true;setEditing(true)}}
+     onBlur={()=>{editingRef.current=false;setEditing(false)}}
      onInput={e=>{const value=e.currentTarget.innerText;lastText.current=value;onChange(shape.id,{text:value})}}
      onKeyDown={e=>{e.stopPropagation()}}
    />}

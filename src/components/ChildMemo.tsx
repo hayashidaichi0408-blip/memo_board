@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
-import type { ChildMemo as ChildMemoType, Stroke } from "../types";
+import type { ChildMemo as ChildMemoType, Stroke, Language } from "../types";
+import { t } from "../i18n";
 import { fileToDataUrl, makeId } from "../utils";
 
-export function ChildMemo({child,onChange}:{child:ChildMemoType;onChange:(patch:Partial<ChildMemoType>)=>void}){
+export function ChildMemo({child,onChange,language}:{child:ChildMemoType;onChange:(patch:Partial<ChildMemoType>)=>void;language:Language}){
+ const tr=(k:Parameters<typeof t>[1])=>t(language,k);
  const fileRef=useRef<HTMLInputElement>(null);
  const editorRef=useRef<HTMLDivElement>(null);
  const editingRef=useRef(false);
@@ -17,12 +19,12 @@ export function ChildMemo({child,onChange}:{child:ChildMemoType;onChange:(patch:
   window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);
  };
  return <section className={`child-memo ${child.expanded?"is-expanded":""}`}>
-   <button className="child-header" type="button" onClick={()=>onChange({expanded:!child.expanded})}><span className="child-arrow">{child.expanded?"⌄":"›"}</span><span className="child-title">{child.title||"小メモ"}</span></button>
+   <button className="child-header" type="button" onClick={()=>onChange({expanded:!child.expanded})}><span className="child-arrow">{child.expanded?"⌄":"›"}</span><span className="child-title">{child.title||tr("smallMemo")}</span></button>
    {child.expanded&&<div className="child-body">
-     <input className="child-title-edit" value={child.title} onChange={e=>onChange({title:e.target.value})} placeholder="小メモのタイトル"/>
+     <input className="child-title-edit" value={child.title} onChange={e=>onChange({title:e.target.value})} placeholder={language==="ja"?"小メモのタイトル":language==="ko"?"작은 메모 제목":language==="zh"?"小便签标题":"Small memo title"}/>
      <div ref={editorRef} className="child-rich" contentEditable suppressContentEditableWarning onFocus={()=>{editingRef.current=true}} onBlur={()=>{editingRef.current=false}} onInput={e=>onChange({content:e.currentTarget.innerHTML})}/>
      {child.images.map((src,i)=><img className="child-image" key={`${src}-${i}`} src={src} alt=""/>)}
-     <div className="child-actions"><button type="button" onClick={()=>fileRef.current?.click()}>▧ 画像</button><button type="button" onPointerDown={draw}>✎ ペイント</button><input ref={fileRef} hidden type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void addImage(f)}}/></div>
+     <div className="child-actions"><button type="button" onClick={()=>fileRef.current?.click()}>▧ {tr("addImage")}</button><button type="button" onPointerDown={draw}>✎ {tr("paint")}</button><input ref={fileRef} hidden type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void addImage(f)}}/></div>
      <svg className="child-stroke-layer"><polyline className="child-live-stroke" fill="none" stroke="#20252d" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>{child.strokes.map(s=><polyline key={s.id} points={s.points.map(p=>`${p.x},${p.y}`).join(" ")} fill="none" stroke={s.color} strokeWidth={s.width} strokeLinecap="round" strokeLinejoin="round"/>)}</svg>
    </div>}
  </section>;

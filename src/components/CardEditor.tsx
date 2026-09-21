@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { Point, Stroke } from "../types";
+import type { Point, Stroke, Language } from "../types";
+import { t } from "../i18n";
 import { fileToDataUrl, makeId } from "../utils";
 
 function smoothPath(points:Point[]){
@@ -22,10 +23,11 @@ function StrokeLayer({strokes,live,liveColor,liveWidth,eraser}:{strokes:Stroke[]
 type Props={
   html:string;images:string[];onChange:(h:string)=>void;onAddImage:(s:string)=>void;onPaint:()=>void;onErase:()=>void;onAddChild:()=>void;
   lineHeight?:number;onLineHeightChange:(n:number)=>void;paintMode:null|"paint"|"eraser";strokes:Stroke[];
-  onExitPaint:()=>void;paintColor:string;paintWidth:number;onPaintStroke:(s:Stroke)=>void;onEraseStroke:(points:Point[])=>void;zoom?:number;
+  onExitPaint:()=>void;paintColor:string;paintWidth:number;onPaintStroke:(s:Stroke)=>void;onEraseStroke:(points:Point[])=>void;zoom?:number;language:Language;
 };
 
-export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,lineHeight=1.2,onLineHeightChange,paintMode,strokes,paintColor,paintWidth,onPaintStroke,onEraseStroke,onExitPaint,zoom=1}:Props){
+export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,lineHeight=1.2,onLineHeightChange,paintMode,strokes,paintColor,paintWidth,onPaintStroke,onEraseStroke,onExitPaint,zoom=1,language}:Props){
+  const tr=(k:Parameters<typeof t>[1])=>t(language,k);
   const editorRef=useRef<HTMLDivElement>(null);
   const fileRef=useRef<HTMLInputElement>(null);
   const liveRef=useRef<Point[]>([]);
@@ -154,18 +156,18 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
 
   return <div className="card-editor">
     <div className="editor-toolbar">
-      <button type="button" title="太字" onClick={()=>command("bold")}><b>B</b></button>
-      <button type="button" title="斜体" onClick={()=>command("italic")}><i>I</i></button>
-      <button type="button" title="下線" onClick={()=>command("underline")}><u>U</u></button>
+      <button type="button" title={language==="ja"?"太字":"Bold"} onClick={()=>command("bold")}><b>B</b></button>
+      <button type="button" title={language==="ja"?"斜体":"Italic"} onClick={()=>command("italic")}><i>I</i></button>
+      <button type="button" title={language==="ja"?"下線":"Underline"} onClick={()=>command("underline")}><u>U</u></button>
       <span className="editor-divider"/>
-      <label className="mini-color" title="文字色">A<input value={fontColor} type="color" onChange={e=>{setFontColor(e.target.value);command("foreColor",e.target.value)}}/></label>
-      <label className="mini-color mini-color--highlight" title="ハイライト">●<input value={highlight} type="color" onChange={e=>{setHighlight(e.target.value);command("hiliteColor",e.target.value)}}/></label>
-      <label className="line-height-icon" title="行間">↕<select aria-label="行間" value={lineHeight} onChange={e=>onLineHeightChange(Number(e.target.value))}><option value="0.55">最狭</option><option value="0.7">狭い</option><option value="0.9">やや狭い</option><option value="1.1">標準</option><option value="1.4">広い</option><option value="1.8">かなり広い</option><option value="2.3">最大</option></select></label>
+      <label className="mini-color" title={language==="ja"?"文字色":language==="ko"?"글자 색상":language==="zh"?"文字颜色":"Text color"}>A<input value={fontColor} type="color" onChange={e=>{setFontColor(e.target.value);command("foreColor",e.target.value)}}/></label>
+      <label className="mini-color mini-color--highlight" title={language==="ja"?"ハイライト":language==="ko"?"하이라이트":language==="zh"?"高亮":"Highlight"}>●<input value={highlight} type="color" onChange={e=>{setHighlight(e.target.value);command("hiliteColor",e.target.value)}}/></label>
+      <label className="line-height-icon" title="行間">↕<select aria-label="行間" value={lineHeight} onChange={e=>onLineHeightChange(Number(e.target.value))}><option value="0.55">0.55</option><option value="0.7">0.70</option><option value="0.9">0.90</option><option value="1.1">1.10</option><option value="1.4">1.40</option><option value="1.8">1.80</option><option value="2.3">2.30</option></select></label>
       <span className="editor-divider"/>
-      <button type="button" title="画像を挿入" onClick={()=>fileRef.current?.click()}>▧</button>
-      <button type="button" className={paintMode==="paint"?"editor-active-tool":""} title="ペイント ON/OFF" onClick={onPaint}>✎</button>
-      <button type="button" className={paintMode==="eraser"?"editor-active-tool":""} title="ペイント用消しゴム" onClick={onErase}><span className="eraser-icon" aria-hidden="true" /></button>
-      <button type="button" className="child-add-button" title="小メモを追加" onClick={onAddChild}>＋</button>
+      <button type="button" title={tr("addImage")} onClick={()=>fileRef.current?.click()}>▧</button>
+      <button type="button" className={paintMode==="paint"?"editor-active-tool":""} title={tr("paint")} onClick={onPaint}>✎</button>
+      <button type="button" className={paintMode==="eraser"?"editor-active-tool":""} title={tr("eraser")} onClick={onErase}><span className="eraser-icon" aria-hidden="true" /></button>
+      <button type="button" className="child-add-button" title={tr("smallMemo")} onClick={onAddChild}>＋</button>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseImage}/>
     </div>
 
@@ -176,7 +178,7 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
         style={{lineHeight}}
         contentEditable={!paintMode}
         suppressContentEditableWarning
-        data-placeholder="ここに詳しい説明を書いてください…"
+        data-placeholder={language==="ja"?"ここに詳しい説明を書いてください…":language==="ko"?"여기에 자세한 설명을 입력하세요…":language==="zh"?"在这里输入详细说明…":"Write a detailed description here…"}
         onClick={e=>{const t=e.target as HTMLElement;if(t.tagName==="IMG")setSelectedImage(t as HTMLImageElement);else setSelectedImage(null)}}
         onInput={()=>editorRef.current&&onChange(editorRef.current.innerHTML)}
         onDrop={async e=>{if(paintMode)return;e.preventDefault();e.stopPropagation();const f=e.dataTransfer.files?.[0];if(f?.type.startsWith("image/")){const src=await fileToDataUrl(f);onAddImage(src);insertImageWithReasonableSize(src)}}}
@@ -187,9 +189,9 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
         <rect x="0" y="0" width="100%" height="100%" fill="transparent"/>
       </svg>}
       <StrokeLayer strokes={strokes} live={live} liveColor={paintColor} liveWidth={paintWidth} eraser={paintMode==="eraser"}/>
-      {paintMode&&<div className="paint-direct-badge">{paintMode==="paint"?"✎ ペイント中":"▱ 消しゴム中"} · ボタンでOFF</div>}
+      {paintMode&&<div className="paint-direct-badge">{paintMode==="paint"?tr("paintModeHelp"):tr("eraserModeHelp")}</div>}
 
-      {rect&&selectedImage&&<div className="inline-image-corner-resize" data-corner="true" style={{left:rect.left+rect.width-9,top:rect.top+rect.height-9}} onPointerDown={startImageResize} title="画像の大きさを変更"/>}
+      {rect&&selectedImage&&<div className="inline-image-corner-resize" data-corner="true" style={{left:rect.left+rect.width-9,top:rect.top+rect.height-9}} onPointerDown={startImageResize} title={language==="ja"?"画像の大きさを変更":language==="ko"?"이미지 크기 변경":language==="zh"?"调整图片大小":"Resize image"}/>}
     </div>
   </div>;
 }

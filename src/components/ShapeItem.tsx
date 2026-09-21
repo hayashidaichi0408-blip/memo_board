@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { BoardShape, ToolName } from "../types";
+import type { BoardShape, ToolName, Language } from "../types";
 import { displayBlackWhite } from "../utils";
 
-type Props={shape:BoardShape;tool:ToolName;selected:boolean;onSelect:(id:string)=>void;onDragStart:(e:React.PointerEvent<Element>,id:string)=>void;onResizeStart:(e:React.PointerEvent<Element>,id:string)=>void;onChange:(id:string,p:Partial<BoardShape>)=>void;onDelete:(id:string)=>void;theme:"light"|"dark";autoInvert:boolean};
+type Props={shape:BoardShape;tool:ToolName;selected:boolean;onSelect:(id:string)=>void;onDragStart:(e:React.PointerEvent<Element>,id:string)=>void;onResizeStart:(e:React.PointerEvent<Element>,id:string)=>void;onChange:(id:string,p:Partial<BoardShape>)=>void;onDelete:(id:string)=>void;theme:"light"|"dark";autoInvert:boolean;language:Language};
 
 const FILL_COLORS=["#ffffff","#eef5ff","#fff9dd","#edf9f1","#fff0f6","#f4efff","#e8eef8","#f1f1f1","#ffe8d6","#e5f7f4","#f0e7ff","#ffe3e3"];
 
@@ -21,7 +21,7 @@ function shapeBody(s:BoardShape,fill:string){
  return <rect x={0} y={0} width={Math.max(1,s.width)} height={Math.max(1,s.height)} rx={s.kind==="rounded"?18:0} {...common}/>;
 }
 
-export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStart,onChange,onDelete,theme,autoInvert}:Props){
+export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStart,onChange,onDelete,theme,autoInvert,language}:Props){
  const [colorMenu,setColorMenu]=useState(false);
  const [editing,setEditing]=useState(false);
  const textRef=useRef<HTMLDivElement>(null);
@@ -29,8 +29,8 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
  const lastText=useRef(shape.text||"");
  const interactive=tool==="select"||tool==="move";
  const hasText=shape.textMode===true;
- const displayFill=shape.fill;
- const displayTextColor=shape.textColor||"#20252d";
+ const displayFill=displayBlackWhite(shape.fill,theme,autoInvert);
+ const displayTextColor=displayBlackWhite(shape.textColor||"#20252d",theme,autoInvert);
  useEffect(()=>{
    if(textRef.current && !editingRef.current){
      const next=shape.text||"";
@@ -64,13 +64,13 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
      onKeyDown={e=>{e.stopPropagation()}}
    />}
    {colorMenu&&<div className="shape-color-menu" onPointerDown={e=>e.stopPropagation()}>
-     <div className="shape-color-title">{hasText?"付箋の色":"図形の色"}</div>
+     <div className="shape-color-title">{hasText?(language==="ja"?"付箋の色":language==="ko"?"메모 색상":language==="zh"?"便签颜色":"Memo color"):(language==="ja"?"図形の色":language==="ko"?"도형 색상":language==="zh"?"图形颜色":"Shape color")}</div>
      <div className="shape-color-grid">{FILL_COLORS.map(c=><button key={c} type="button" className="shape-color-swatch" style={{background:c}} title={c} onClick={()=>{onChange(shape.id,{fill:c});setColorMenu(false)}}/>)}</div>
    </div>}
    {selected&&<>
      <div className="shape-controls" onPointerDown={e=>e.stopPropagation()}>
-       {hasText&&<input className="shape-font-size" title="文字サイズ" type="number" min="8" max="160" value={shape.textFontSize||22} onChange={e=>onChange(shape.id,{textFontSize:Number(e.target.value)||22})}/>} 
-       <button type="button" title="削除" onClick={()=>onDelete(shape.id)}>×</button>
+       {hasText&&<input className="shape-font-size" title={language==="ja"?"文字サイズ":language==="ko"?"글자 크기":language==="zh"?"文字大小":"Text size"} type="number" min="8" max="160" value={shape.textFontSize||22} onChange={e=>onChange(shape.id,{textFontSize:Number(e.target.value)||22})}/>} 
+       <button type="button" title={language==="ja"?"削除":language==="ko"?"삭제":language==="zh"?"删除":"Delete"} onClick={()=>onDelete(shape.id)}>×</button>
      </div>
      <div className="shape-resize" onPointerDown={e=>onResizeStart(e,shape.id)}/>
    </>}

@@ -30,6 +30,6 @@ export const CARD_DEFAULT_HEIGHT = 300;
 export const CARD_DEFAULT_COLLAPSED_HEIGHT = 66;
 export type BackgroundPreset = "aurora" | "dots" | "plain";
 export type ThemeMode = "light" | "dark";
-export type Language = "ja" | "en" | "ko";
+export type Language = "ja" | "en" | "ko" | "zh";
 export type ToolName = "select" | "move" | "paint" | "eraser" | "shape" | "shapeText" | "line" | "arrow" | "text";
 export type ShortcutMap = Record<ToolName | "settings", string>;

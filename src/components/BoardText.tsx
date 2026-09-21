@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import type { BoardText, ToolName } from "../types";
+import type { BoardText, ToolName, Language } from "../types";
+import { t } from "../i18n";
 import { displayBlackWhite } from "../utils";
 
 type Props = {
@@ -13,9 +14,10 @@ type Props = {
   onDelete: (id: string) => void;
   theme: "light"|"dark";
   autoInvert: boolean;
+  language: Language;
 };
 
-export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onResizeStart, onChange, onDelete, theme, autoInvert }: Props) {
+export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onResizeStart, onChange, onDelete, theme, autoInvert, language }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const editingRef = useRef(false);
   const lastRenderedText = useRef(text.text);
@@ -66,8 +68,8 @@ export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onR
       {selected && (
         <>
           <div className="board-text-controls" onPointerDown={(e) => e.stopPropagation()}>
-            <input title="文字色" type="color" value={text.color} onChange={(e) => onChange(text.id, { color: e.target.value })} />
-            <input title="文字サイズ" type="number" min="8" max="160" value={text.fontSize} onChange={(e) => onChange(text.id, { fontSize: Number(e.target.value) || 16 })} />
+            <input title={language==="ja"?"文字色":language==="ko"?"글자 색상":language==="zh"?"文字颜色":"Text color"} type="color" value={text.color} onChange={(e) => onChange(text.id, { color: e.target.value })} />
+            <input title={language==="ja"?"文字サイズ":language==="ko"?"글자 크기":language==="zh"?"文字大小":"Text size"} type="number" min="8" max="160" value={text.fontSize} onChange={(e) => onChange(text.id, { fontSize: Number(e.target.value) || 16 })} />
             <button type="button" onClick={() => onChange(text.id, { bold: !text.bold })}>{text.bold ? "B" : "b"}</button>
             <button type="button" onClick={() => onDelete(text.id)}>×</button>
           </div>

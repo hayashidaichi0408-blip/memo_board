@@ -59,13 +59,13 @@ export function displayBlackWhite(color:string,theme:"light"|"dark",enabled:bool
 }
 
 
-export function detectLanguage(): "ja"|"en"|"ko" {
+export function detectLanguage(): "ja"|"en"|"ko"|"zh" {
  const langs = typeof navigator !== "undefined" ? navigator.languages?.length ? navigator.languages : [navigator.language] : [];
- for (const raw of langs) { const l=(raw||"").toLowerCase(); if(l.startsWith("ja")) return "ja"; if(l.startsWith("ko")) return "ko"; if(l.startsWith("en")) return "en"; }
+ for (const raw of langs) { const l=(raw||"").toLowerCase(); if(l.startsWith("ja")) return "ja"; if(l.startsWith("ko")) return "ko"; if(l.startsWith("zh")) return "zh"; if(l.startsWith("en")) return "en"; }
  return "en";
 }
-export function loadLanguage(): "ja"|"en"|"ko" {
- try { const v=localStorage.getItem("vorthink-language"); if(v==="ja"||v==="en"||v==="ko") return v; } catch {}
+export function loadLanguage(): "ja"|"en"|"ko"|"zh" {
+ try { const v=localStorage.getItem("vorthink-language"); if(v==="ja"||v==="en"||v==="ko"||v==="zh") return v; } catch {}
  return detectLanguage();
 }
-export function saveLanguage(v:"ja"|"en"|"ko"){try{localStorage.setItem("vorthink-language",v)}catch{}}
+export function saveLanguage(v:"ja"|"en"|"ko"|"zh"){try{localStorage.setItem("vorthink-language",v)}catch{}}

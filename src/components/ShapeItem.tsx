@@ -29,8 +29,8 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
  const lastText=useRef(shape.text||"");
  const interactive=tool==="select"||tool==="move";
  const hasText=shape.textMode===true;
- const displayFill=displayBlackWhite(shape.fill,theme,autoInvert);
- const displayTextColor=displayBlackWhite(shape.textColor||"#20252d",theme,autoInvert);
+ const displayFill=shape.fill;
+ const displayTextColor=shape.textColor||"#20252d";
  useEffect(()=>{
    if(textRef.current && !editingRef.current){
      const next=shape.text||"";

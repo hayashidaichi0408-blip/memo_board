@@ -57,3 +57,15 @@ export function displayBlackWhite(color:string,theme:"light"|"dark",enabled:bool
  if(v==="#fff"||v==="#ffffff"||v==="#fffefe"||v==="#fefefe") return "#20252d";
  return color;
 }
+
+
+export function detectLanguage(): "ja"|"en"|"ko" {
+ const langs = typeof navigator !== "undefined" ? navigator.languages?.length ? navigator.languages : [navigator.language] : [];
+ for (const raw of langs) { const l=(raw||"").toLowerCase(); if(l.startsWith("ja")) return "ja"; if(l.startsWith("ko")) return "ko"; if(l.startsWith("en")) return "en"; }
+ return "en";
+}
+export function loadLanguage(): "ja"|"en"|"ko" {
+ try { const v=localStorage.getItem("vorthink-language"); if(v==="ja"||v==="en"||v==="ko") return v; } catch {}
+ return detectLanguage();
+}
+export function saveLanguage(v:"ja"|"en"|"ko"){try{localStorage.setItem("vorthink-language",v)}catch{}}

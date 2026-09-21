@@ -2,8 +2,10 @@ import { useState } from "react";
 import type { User } from "firebase/auth";
 import type { SharePermission, SharedUser, ShapeKind, ToolName, ThemeMode } from "../types";
 import { Collaborators } from "./Collaborators";
+import type { Language } from "../types";
+import { t } from "../i18n";
 
-type Props={boardName:string;deckName:string;zoom:number;showGrid:boolean;canUndo:boolean;canRedo:boolean;tool:ToolName;onBack:()=>void;onRename:()=>void;onRenameDeck:()=>void;onAdd:()=>void;onAddSlide:()=>void;onAddImage:()=>void;onToggleGrid:()=>void;onZoomOut:()=>void;onZoomIn:()=>void;onResetView:()=>void;onUndo:()=>void;onRedo:()=>void;onTool:(t:ToolName)=>void;lineColor:string;lineWidth:number;onLineColor:(c:string)=>void;onLineWidth:(n:number)=>void;onShape:(s:ShapeKind)=>void;onSettings:()=>void;theme:ThemeMode;onToggleTheme:()=>void;readOnly?:boolean;user?:User;owner?:SharedUser;sharedMembers?:SharedUser[];onChangeSharePermission?:(uid:string,p:SharePermission)=>Promise<void>;onRemoveShare?:(uid:string)=>Promise<void>};
+type Props={boardName:string;deckName:string;zoom:number;showGrid:boolean;canUndo:boolean;canRedo:boolean;tool:ToolName;onBack:()=>void;onRename:()=>void;onRenameDeck:()=>void;onAdd:()=>void;onAddSlide:()=>void;onAddImage:()=>void;onToggleGrid:()=>void;onZoomOut:()=>void;onZoomIn:()=>void;onResetView:()=>void;onUndo:()=>void;onRedo:()=>void;onTool:(t:ToolName)=>void;lineColor:string;lineWidth:number;onLineColor:(c:string)=>void;onLineWidth:(n:number)=>void;onShape:(s:ShapeKind)=>void;onSettings:()=>void;theme:ThemeMode;language:Language;onToggleTheme:()=>void;readOnly?:boolean;user?:User;owner?:SharedUser;sharedMembers?:SharedUser[];onChangeSharePermission?:(uid:string,p:SharePermission)=>Promise<void>;onRemoveShare?:(uid:string)=>Promise<void>};
 
 const shapeOnly:ShapeKind[]=["rectangle","rounded","ellipse","diamond","triangle","parallelogram","hexagon","star","pentagon","cross","heart","rightArrow"];
 const textShape:ShapeKind[]=["rectangle","rounded","ellipse"];

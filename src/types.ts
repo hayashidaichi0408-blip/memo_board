@@ -16,6 +16,7 @@ export type MemoCard = {
 export type Viewport = { x: number; y: number; zoom: number };
 export type SharePermission = "view" | "edit" | "invite";
 export type SharedUser = { uid:string; email:string; displayName?:string; photoURL?:string; permission?:SharePermission };
+export type VorthinkUser = { uid:string; email?:string|null; displayName?:string|null; photoURL?:string|null };
 export type BoardDocument = {
   id: string; name: string; deckId?: string; deckName?: string; slideTitle?: string; slideOrder?: number; cards: MemoCard[]; boardStrokes: Stroke[]; boardImages: BoardImage[];
   boardShapes?: BoardShape[]; boardLines?: BoardLine[]; boardTexts?: BoardText[];

@@ -10,7 +10,7 @@ import { Settings } from "./components/Settings";
 import { AuthGate, supabaseSignOut } from "./components/AuthGate";
 import { loadOwnedBoards, saveOwnedBoards, loadPlanProfile, findProfileByEmail, saveShare, updateShareMembers, removeShareMember, loadSharedBoards, loadSharedSlide, saveSharedSlide, grantPremiumByEmail } from "./supabaseData";
 import type { VorthinkUser } from "./authTypes";
-import { isPermanentAdmin, hasPremiumAccess, canCreateBoard, canCreateSlide, canShare, isOwnedBoardEditable, FREE_MAX_BOARDS, PREMIUM_MONTHLY_YEN, type UserPlanProfile } from "./entitlements";
+import { isPermanentAdmin, hasPremiumAccess, canCreateBoard, canCreateSlide, canShare, isOwnedBoardEditable, FREE_MAX_BOARDS, FREE_MAX_SLIDES_PER_BOARD, PREMIUM_MONTHLY_YEN, type UserPlanProfile } from "./entitlements";
 import "./index.css";
 const HOME="__home__";
 function clone<T>(x:T):T{return JSON.parse(JSON.stringify(x))}
@@ -111,13 +111,17 @@ function AppInner({user}:{user:VorthinkUser}){
  },[user.uid]);
  useEffect(()=>{
    let cancelled=false;
+   if(!premium){
+     setSharedBoards([]);
+     return;
+   }
    loadSharedBoards(user.uid).then(incoming=>{
      if(cancelled)return;
      setSharedBoards(incoming);
      try{localStorage.setItem(`memo-board-shared-cache:${user.uid}`,JSON.stringify(incoming))}catch{}
    }).catch(error=>console.error("Supabase shared data load failed",error));
    return()=>{cancelled=true};
- },[user.uid]);
+ },[user.uid,premium]);
  useEffect(()=>{
    const persistLocal=()=>{
      try{saveStore({...store,activeBoardId:editable?board?.id??null:null});}catch{}
@@ -134,19 +138,21 @@ function AppInner({user}:{user:VorthinkUser}){
      saveOwnedBoards(user.uid,store.boards).catch(error=>console.error("Supabase save failed",error));
      const decks=new Map<string,BoardDocument[]>();
      for(const b of store.boards){const d=b.deckId||b.id;if(b.sharedWith?.length){const arr=decks.get(d)||[];arr.push(b);decks.set(d,arr)}}
-     for(const [deckId,slides] of decks){
-       void saveShare(deckId,{uid:user.uid,email:user.email||"",displayName:user.displayName||tr("user"),photoURL:user.photoURL||""},slides).catch(error=>console.error("Supabase shared save failed",error));
+     if(premium){
+       for(const [deckId,slides] of decks){
+         void saveShare(deckId,{uid:user.uid,email:user.email||"",displayName:user.displayName||tr("user"),photoURL:user.photoURL||""},slides).catch(error=>console.error("Supabase shared save failed",error));
+       }
      }
    },700);
    return()=>window.clearTimeout(timer);
- },[store,board?.id,user.uid,user.email,user.displayName,user.photoURL,editable]);
+ },[store,board?.id,user.uid,user.email,user.displayName,user.photoURL,editable,premium]);
  useEffect(()=>{
-   if(!board?.id.startsWith("shared:") || !editable || pendingSharedView)return;
+   if(!premium || !board?.id.startsWith("shared:") || !editable || pendingSharedView)return;
    const timer=window.setTimeout(()=>{
      saveSharedSlide(board,user.uid).catch(error=>console.error("Supabase shared edit save failed",error));
    },500);
    return()=>window.clearTimeout(timer);
- },[board,editable,user.uid,pendingSharedView]);
+ },[board,editable,user.uid,pendingSharedView,premium]);
  useEffect(()=>{
    const k=(e:KeyboardEvent)=>{const t=e.target as HTMLElement|null;if(t?.isContentEditable||["INPUT","TEXTAREA","SELECT"].includes(t?.tagName||""))return;if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo()}};window.addEventListener("keydown",k);return()=>window.removeEventListener("keydown",k)} , [board,history,future]);
  useEffect(()=>{const f=(e:Event)=>{const d=(e as CustomEvent).detail;if(d?.id)setFocusRequest({id:d.id,nonce:d.nonce})};window.addEventListener("memo:focus",f);return()=>window.removeEventListener("memo:focus",f)},[]);
@@ -195,10 +201,15 @@ function AppInner({user}:{user:VorthinkUser}){
  };
  const toggleBoardFavorite=(deckId:string)=>{setStore(s=>({...s,boards:s.boards.map(b=>(b.deckId||b.id)===deckId?{...b,favorite:!(b.favorite??false)}:b)}))};
  const addBoard=()=>{if(!canCreateBoard(store.boards,user.uid,premium)){window.alert(`${tr("free")}: ${FREE_MAX_BOARDS} ${tr("boards")} · Premium ¥${PREMIUM_MONTHLY_YEN}/${tr("premiumPerMonth")}`);return;} const b=createDefaultBoard();b.ownerUid=user.uid;b.createdAt=Date.now();b.name=`${tr("untitledBoard")} ${store.boards.length+1}`;b.deckName=b.name;b.slideTitle=tr("slide1");b.cards=[];setStore(s=>({...s,boards:[...s.boards,b],freeEditableBoardIds:(s.freeEditableBoardIds&&s.freeEditableBoardIds.length?s.freeEditableBoardIds:[...s.boards.filter(x=>!x.id.startsWith("shared:")&&(!x.ownerUid||x.ownerUid===user.uid)).sort((a,c)=>(a.createdAt??a.updatedAt)-(c.createdAt??c.updatedAt)).filter((x,i,a)=>a.findIndex(y=>(y.deckId||y.id)===(x.deckId||x.id))===i).slice(0,FREE_MAX_BOARDS).map(x=>x.id)]).slice(0,FREE_MAX_BOARDS)}));setView(b.id);setHistory([]);setFuture([])};
- const addSlide=(deckId:string)=>{if(!premium){window.alert(`${tr("free")}: 1 ${tr("slide")} per ${tr("board")} · Premium ¥${PREMIUM_MONTHLY_YEN}/${tr("premiumPerMonth")}`);return;} const slides=deckSlides(store.boards,deckId);const base=slides[slides.length-1];const b=base?clone(base):createDefaultBoard();b.id=makeId("board");b.ownerUid=user.uid;b.createdAt=Date.now();b.deckId=deckId;b.deckName=base?.deckName||tr("untitledBoard");b.slideOrder=(slides.at(-1)?.slideOrder||0)+1;b.slideTitle=`${tr("slide")} ${b.slideOrder}`;b.name=b.deckName;b.cards=[];b.boardImages=[];b.boardShapes=[];b.boardLines=[];b.boardTexts=[];b.boardStrokes=[];b.viewport={x:160,y:90,zoom:1};setStore(s=>({...s,boards:[...s.boards,b]}));setView(b.id);setHistory([]);setFuture([])};
+ const addSlide=(deckId:string)=>{const slides=deckSlides(store.boards,deckId);if(!canCreateSlide(slides,premium)){window.alert(`${tr("free")}: ${FREE_MAX_SLIDES_PER_BOARD} ${tr("slide")} per ${tr("board")} · Premium ¥${PREMIUM_MONTHLY_YEN}/${tr("premiumPerMonth")}`);return;}const base=slides[slides.length-1];const b=base?clone(base):createDefaultBoard();b.id=makeId("board");b.ownerUid=user.uid;b.createdAt=Date.now();b.deckId=deckId;b.deckName=base?.deckName||tr("untitledBoard");b.slideOrder=(slides.at(-1)?.slideOrder||0)+1;b.slideTitle=`${tr("slide")} ${b.slideOrder}`;b.name=b.deckName;b.cards=[];b.boardImages=[];b.boardShapes=[];b.boardLines=[];b.boardTexts=[];b.boardStrokes=[];b.viewport={x:160,y:90,zoom:1};setStore(s=>({...s,boards:[...s.boards,b]}));setView(b.id);setHistory([]);setFuture([])};
  const openBoard=async(id:string,cardId?:string)=>{
    setHistory([]);setFuture([]);setTool("select");setFocusRequest(null);setSharedLoadError(null);
    if(id.startsWith("shared:")){
+     if(!premium){
+       window.alert(tr("premiumShare"));
+       setView(HOME);
+       return;
+     }
      const parts=id.split(":"); const deckId=parts[1]; const slideId=parts[2];
      let cached=sharedBoards.find(b=>b.id===id);
      // URL直開きでも、まず軽いプレースホルダーを表示する。Supabaseの応答を待って画面全体を止めない。

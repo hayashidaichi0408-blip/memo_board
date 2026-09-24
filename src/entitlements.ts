@@ -79,9 +79,8 @@ export function canCreateBoard(boards: BoardDocument[], uid: string, premium: bo
   return premium || ownedBoards(boards, uid).length < FREE_MAX_BOARDS;
 }
 
-export function canCreateSlide(board: BoardDocument | undefined, premium: boolean) {
-  if (!board) return false;
-  return premium;
+export function canCreateSlide(slides: BoardDocument[], premium: boolean) {
+  return premium || slides.length < FREE_MAX_SLIDES_PER_BOARD;
 }
 
 export function canShare(premium: boolean) {

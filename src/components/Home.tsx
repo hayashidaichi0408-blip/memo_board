@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { VorthinkUser as User } from "../types";
+import type { VorthinkUser as User } from "../authTypes";
 import type { BoardDocument, SharedUser, SharePermission, ThemeMode, BackgroundPreset } from "../types";
 import type { UserPlanProfile } from "../entitlements";
 import { FREE_MAX_BOARDS, PREMIUM_MONTHLY_YEN, isPermanentAdmin } from "../entitlements";

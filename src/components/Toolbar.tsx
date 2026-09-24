@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { VorthinkUser as User } from "../types";
+import type { VorthinkUser as User } from "../authTypes";
 import type { SharePermission, SharedUser, ShapeKind, ToolName, ThemeMode, Language } from "../types";
 import { Collaborators } from "./Collaborators";
 import { t } from "../i18n";

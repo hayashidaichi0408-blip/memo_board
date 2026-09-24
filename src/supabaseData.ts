@@ -1,304 +1,197 @@
 import { supabase } from "./supabase";
-import type { AppStore, BoardDocument, SharePermission, SharedUser } from "./types";
+import type { BoardDocument, SharePermission, SharedUser } from "./types";
+import type { UserPlanProfile } from "./entitlements";
 
-export type ProfileRow = {
-  id: string;
-  email?: string | null;
-  display_name?: string | null;
-  photo_url?: string | null;
-  plan?: "free" | "premium" | "admin" | null;
-  premium_until?: string | null;
-  updated_at?: string | null;
-};
-
-type BoardRow = {
-  id: string;
-  owner_id: string;
-  name?: string | null;
-  deck_id?: string | null;
-  deck_name?: string | null;
-  slide_title?: string | null;
-  slide_order?: number | null;
-  data?: unknown;
-  created_at?: string | null;
-  updated_at?: string | null;
-};
-
-type BoardShareRow = {
-  id: string;
-  deck_id: string;
-  owner_id: string;
-  deck_name?: string | null;
-};
-
-type ShareMemberRow = {
-  deck_id: string;
-  user_id: string;
-  permission: SharePermission;
-};
-
-type SharedSlideRow = {
-  id: string;
-  deck_id: string;
-  owner_id: string;
-  data?: unknown;
-  updated_at?: string | null;
-};
-
-function asBoard(row: BoardRow): BoardDocument | null {
-  if (!row.data || typeof row.data !== "object") return null;
-  const data = row.data as Partial<BoardDocument>;
-  if (typeof data.id !== "string") return null;
+function boardRow(board: BoardDocument, ownerId: string) {
   return {
-    ...(data as BoardDocument),
-    id: row.id,
-    ownerUid: row.owner_id,
-    name: row.name ?? data.name ?? "Vorthink",
-    deckId: row.deck_id ?? data.deckId,
-    deckName: row.deck_name ?? data.deckName,
-    slideTitle: row.slide_title ?? data.slideTitle,
-    slideOrder: row.slide_order ?? data.slideOrder,
-    createdAt: data.createdAt ?? (row.created_at ? Date.parse(row.created_at) : Date.now()),
-    updatedAt: row.updated_at ? Date.parse(row.updated_at) : (data.updatedAt ?? Date.now()),
-  };
-}
-
-export async function getMyProfile(userId: string): Promise<ProfileRow | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id,email,display_name,photo_url,plan,premium_until,updated_at")
-    .eq("id", userId)
-    .maybeSingle();
-  if (error) throw error;
-  return data as ProfileRow | null;
-}
-
-export async function ensureMyProfile(profile: {
-  id: string;
-  email?: string | null;
-  displayName?: string | null;
-  photoURL?: string | null;
-}) {
-  const { error } = await supabase.from("profiles").upsert({
-    id: profile.id,
-    email: profile.email ?? null,
-    display_name: profile.displayName ?? null,
-    photo_url: profile.photoURL ?? null,
-    updated_at: new Date().toISOString(),
-  });
-  if (error) throw error;
-}
-
-export async function loadMyBoards(userId: string): Promise<BoardDocument[]> {
-  const { data, error } = await supabase
-    .from("boards")
-    .select("id,owner_id,name,deck_id,deck_name,slide_title,slide_order,data,created_at,updated_at")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: true });
-  if (error) throw error;
-  return (data as BoardRow[]).map(asBoard).filter((b): b is BoardDocument => !!b);
-}
-
-export async function saveMyStore(userId: string, store: AppStore) {
-  const boards = store.boards.filter((b) => !b.id.startsWith("shared:") && (!b.ownerUid || b.ownerUid === userId));
-  const rows = boards.map((board) => ({
     id: board.id,
-    owner_id: userId,
-    name: board.name,
+    owner_id: ownerId,
+    name: board.name ?? null,
     deck_id: board.deckId ?? null,
     deck_name: board.deckName ?? null,
     slide_title: board.slideTitle ?? null,
     slide_order: board.slideOrder ?? null,
-    data: { ...board, ownerUid: userId },
-    created_at: new Date(board.createdAt ?? board.updatedAt ?? Date.now()).toISOString(),
-    updated_at: new Date(board.updatedAt ?? Date.now()).toISOString(),
-  }));
+    data: board,
+    updated_at: new Date(board.updatedAt || Date.now()).toISOString(),
+  };
+}
 
-  if (rows.length) {
-    const { error } = await supabase.from("boards").upsert(rows);
-    if (error) throw error;
-  }
-
-  const { data: existing, error: existingError } = await supabase
+export async function loadOwnedBoards(ownerId: string): Promise<BoardDocument[]> {
+  const { data, error } = await supabase
     .from("boards")
-    .select("id")
-    .eq("owner_id", userId);
+    .select("id,name,deck_id,deck_name,slide_title,slide_order,data,created_at,updated_at")
+    .eq("owner_id", ownerId)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []).map((row: any) => ({
+    ...(row.data || {}),
+    id: row.id,
+    name: row.name ?? row.data?.name ?? "Vorthink",
+    deckId: row.deck_id ?? row.data?.deckId,
+    deckName: row.deck_name ?? row.data?.deckName,
+    slideTitle: row.slide_title ?? row.data?.slideTitle,
+    slideOrder: row.slide_order ?? row.data?.slideOrder,
+    ownerUid: ownerId,
+    createdAt: row.data?.createdAt ?? (Date.parse(row.created_at) || Date.now()),
+    updatedAt: row.data?.updatedAt ?? (Date.parse(row.updated_at) || Date.now()),
+  })) as BoardDocument[];
+}
+
+export async function saveOwnedBoards(ownerId: string, boards: BoardDocument[]) {
+  if (boards.length) {
+    const { error } = await supabase.from("boards").upsert(
+      boards.map((b) => boardRow({ ...b, ownerUid: ownerId }, ownerId)),
+      { onConflict: "id" },
+    );
+    if (error) throw error;
+  }
+  const { data: existing, error: existingError } = await supabase
+    .from("boards").select("id").eq("owner_id", ownerId);
   if (existingError) throw existingError;
-  const keep = new Set(rows.map((r) => r.id));
-  const deletedIds = (existing as Array<{ id: string }>).map((r) => r.id).filter((id) => !keep.has(id));
-  if (deletedIds.length) {
-    const { error } = await supabase.from("boards").delete().eq("owner_id", userId).in("id", deletedIds);
+  const keep = new Set(boards.map((b) => b.id));
+  const removed = (existing ?? []).map((r: any) => String(r.id)).filter((id: string) => !keep.has(id));
+  for (const id of removed) {
+    const { error } = await supabase.from("boards").delete().eq("id", id).eq("owner_id", ownerId);
     if (error) throw error;
   }
 }
 
-async function getProfiles(ids: string[]) {
-  if (!ids.length) return new Map<string, ProfileRow>();
+export async function loadPlanProfile(uid: string): Promise<UserPlanProfile | null> {
+  const { data, error } = await supabase.from("profiles").select("plan,premium_until,updated_at").eq("id", uid).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    plan: data.plan,
+    premiumUntil: data.premium_until ? Date.parse(data.premium_until) : null,
+    updatedAt: data.updated_at ? Date.parse(data.updated_at) : undefined,
+  };
+}
+
+export async function findProfileByEmail(email: string) {
   const { data, error } = await supabase
     .from("profiles")
-    .select("id,email,display_name,photo_url,plan,premium_until,updated_at")
-    .in("id", ids);
-  if (error) throw error;
-  return new Map((data as ProfileRow[]).map((p) => [p.id, p]));
-}
-
-export async function loadSharedBoards(userId: string): Promise<BoardDocument[]> {
-  const { data: memberships, error: memberError } = await supabase
-    .from("board_share_members")
-    .select("deck_id,user_id,permission")
-    .eq("user_id", userId);
-  if (memberError) throw memberError;
-  const memberRows = memberships as ShareMemberRow[];
-  if (!memberRows.length) return [];
-
-  const deckIds = [...new Set(memberRows.map((m) => m.deck_id))];
-  const { data: shares, error: shareError } = await supabase
-    .from("board_shares")
-    .select("id,deck_id,owner_id,deck_name")
-    .in("deck_id", deckIds);
-  if (shareError) throw shareError;
-  const shareRows = shares as BoardShareRow[];
-  const ownerIds = [...new Set(shareRows.map((s) => s.owner_id))];
-  const profiles = await getProfiles(ownerIds);
-
-  const { data: slides, error: slideError } = await supabase
-    .from("shared_slides")
-    .select("id,deck_id,owner_id,data,updated_at")
-    .in("deck_id", deckIds);
-  if (slideError) throw slideError;
-
-  const byDeck = new Map<string, ShareMemberRow[]>();
-  for (const m of memberRows) byDeck.set(m.deck_id, [...(byDeck.get(m.deck_id) ?? []), m]);
-  const shareByDeck = new Map<string, BoardShareRow>();
-  for (const s of shareRows) if (!shareByDeck.has(s.deck_id)) shareByDeck.set(s.deck_id, s);
-
-  return (slides as SharedSlideRow[]).flatMap((row) => {
-    const share = shareByDeck.get(row.deck_id);
-    const permission = byDeck.get(row.deck_id)?.find((m) => m.user_id === userId)?.permission ?? "view";
-    const owner = profiles.get(row.owner_id ?? share?.owner_id ?? "");
-    if (!row.data || typeof row.data !== "object") return [];
-    const data = row.data as BoardDocument;
-    return [{
-      ...data,
-      id: `shared:${row.deck_id}:${row.id}`,
-      deckId: `shared:${row.deck_id}`,
-      deckName: share?.deck_name ?? data.deckName ?? data.name ?? "Vorthink",
-      sharedOwner: {
-        uid: row.owner_id ?? share?.owner_id ?? "",
-        email: owner?.email ?? "",
-        displayName: owner?.display_name ?? owner?.email ?? "",
-        photoURL: owner?.photo_url ?? "",
-      },
-      sharedMembers: byDeck.get(row.deck_id)?.map((m) => ({
-        uid: m.user_id,
-        email: profiles.get(m.user_id)?.email ?? "",
-        displayName: profiles.get(m.user_id)?.display_name ?? profiles.get(m.user_id)?.email ?? "",
-        photoURL: profiles.get(m.user_id)?.photo_url ?? "",
-        permission: m.permission,
-      })) ?? [],
-      sharedWith: byDeck.get(row.deck_id)?.map((m) => ({
-        uid: m.user_id,
-        email: profiles.get(m.user_id)?.email ?? "",
-        displayName: profiles.get(m.user_id)?.display_name ?? profiles.get(m.user_id)?.email ?? "",
-        photoURL: profiles.get(m.user_id)?.photo_url ?? "",
-        permission: m.permission,
-      })) ?? [],
-      permission,
-      readOnly: permission === "view",
-      updatedAt: row.updated_at ? Date.parse(row.updated_at) : data.updatedAt,
-    } as BoardDocument];
-  });
-}
-
-export async function findProfileByEmail(email: string): Promise<ProfileRow | null> {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id,email,display_name,photo_url,plan,premium_until,updated_at")
-    .eq("email", email.toLowerCase().trim())
+    .select("id,email,display_name,photo_url")
+    .ilike("email", email.trim())
     .maybeSingle();
   if (error) throw error;
-  return data as ProfileRow | null;
+  return data ? { uid: data.id, email: data.email || email, displayName: data.display_name || undefined, photoURL: data.photo_url || undefined } : null;
 }
 
-export async function shareDeck(
-  owner: { uid: string; email?: string | null; displayName?: string | null; photoURL?: string | null },
-  deckId: string,
-  deckName: string,
-  slides: BoardDocument[],
-  recipient: SharedUser,
-) {
-  const now = new Date().toISOString();
-  const { data: existingShare, error: findError } = await supabase
-    .from("board_shares")
-    .select("id")
-    .eq("deck_id", deckId)
-    .eq("owner_id", owner.uid)
-    .limit(1)
-    .maybeSingle();
-  if (findError) throw findError;
+export async function grantPremiumByEmail(email: string, days: number) {
+  const target = await findProfileByEmail(email);
+  if (!target) return false;
+  const premiumUntil = days === 0 ? null : new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
+  const { error } = await supabase.from("profiles").update({
+    plan: "premium",
+    premium_until: premiumUntil,
+    updated_at: new Date().toISOString(),
+  }).eq("id", target.uid);
+  if (error) throw error;
+  return true;
+}
 
-  if (existingShare?.id) {
-    const { error } = await supabase.from("board_shares").update({ deck_name: deckName, updated_at: now }).eq("id", existingShare.id);
-    if (error) throw error;
-  } else {
-    const { error } = await supabase.from("board_shares").insert({ deck_id: deckId, owner_id: owner.uid, deck_name: deckName, updated_at: now });
-    if (error) throw error;
-  }
-
-  const { error: memberError } = await supabase.from("board_share_members").upsert({
+export async function saveShare(deckId: string, owner: { uid: string; email: string; displayName: string; photoURL: string }, slides: BoardDocument[]) {
+  const members = slides[0]?.sharedWith || [];
+  const deckName = slides[0]?.deckName || slides[0]?.name || "Vorthink";
+  const { error: shareError } = await supabase.from("board_shares").upsert({
     deck_id: deckId,
-    user_id: recipient.uid,
-    permission: recipient.permission ?? "view",
-  }, { onConflict: "deck_id,user_id" });
-  if (memberError) throw memberError;
+    owner_id: owner.uid,
+    deck_name: deckName,
+    updated_at: new Date().toISOString(),
+  }, { onConflict: "deck_id" });
+  if (shareError) throw shareError;
 
-  const rows = slides.map((slide) => {
-    const { sharedWith, sharedOwner, permission: oldPermission, readOnly, ...cleanSlide } = slide;
-    return {
+  for (const member of members) {
+    const { error } = await supabase.from("board_share_members").upsert({
+      deck_id: deckId,
+      user_id: member.uid,
+      permission: member.permission || "view",
+    }, { onConflict: "deck_id,user_id" });
+    if (error) throw error;
+  }
+
+  for (const slide of slides) {
+    const data = {
+      ...slide,
+      sharedOwner: owner,
+      sharedMembers: members,
+      sharedWith: members,
+      permission: slide.sharedWith?.find((m) => m.uid === owner.uid)?.permission || slide.permission || "view",
+      readOnly: false,
+    };
+    const { error } = await supabase.from("shared_slides").upsert({
       id: slide.id,
       deck_id: deckId,
       owner_id: owner.uid,
-      data: {
-        ...cleanSlide,
-        ownerUid: owner.uid,
-        ownerEmail: owner.email ?? "",
-        ownerName: owner.displayName ?? "",
-        ownerPhotoURL: owner.photoURL ?? "",
-        permission: recipient.permission ?? "view",
-        sharedMembers: [recipient],
-      },
-      updated_at: now,
-    };
-  });
-  if (rows.length) {
-    const { error } = await supabase.from("shared_slides").upsert(rows);
+      data,
+      updated_at: new Date(slide.updatedAt || Date.now()).toISOString(),
+    }, { onConflict: "id" });
     if (error) throw error;
   }
 }
 
-export async function changeDeckMemberPermission(deckId: string, uid: string, permission: SharePermission) {
-  const { error } = await supabase.from("board_share_members").update({ permission }).eq("deck_id", deckId).eq("user_id", uid);
-  if (error) throw error;
+export async function updateShareMembers(deckId: string, ownerId: string, members: SharedUser[], slides: BoardDocument[]) {
+  const { error: deleteError } = await supabase.from("board_share_members").delete().eq("deck_id", deckId);
+  if (deleteError) throw deleteError;
+  for (const member of members) {
+    const { error } = await supabase.from("board_share_members").insert({ deck_id: deckId, user_id: member.uid, permission: member.permission || "view" });
+    if (error) throw error;
+  }
+  for (const slide of slides) {
+    const next = { ...slide, sharedOwner: slide.sharedOwner || { uid: ownerId, email: "", displayName: "", photoURL: "" }, sharedMembers: members, sharedWith: members };
+    const { error } = await supabase.from("shared_slides").update({ data: next, updated_at: new Date().toISOString() }).eq("id", slide.id).eq("owner_id", ownerId);
+    if (error) throw error;
+  }
 }
 
-export async function removeDeckMember(deckId: string, uid: string) {
+export async function removeShareMember(deckId: string, uid: string) {
   const { error } = await supabase.from("board_share_members").delete().eq("deck_id", deckId).eq("user_id", uid);
   if (error) throw error;
 }
 
-export async function saveSharedSlide(userId: string, board: BoardDocument) {
-  if (!board.id.startsWith("shared:")) return;
+export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
+  const { data: memberRows, error: memberError } = await supabase.from("board_share_members").select("deck_id,permission").eq("user_id", uid);
+  if (memberError) throw memberError;
+  const permissionByDeck = new Map((memberRows ?? []).map((r: any) => [String(r.deck_id), String(r.permission || "view") as SharePermission]));
+  const { data, error } = await supabase.from("shared_slides").select("id,deck_id,data,updated_at").order("updated_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map((row: any) => {
+    const d = row.data || {};
+    const members = Array.isArray(d.sharedMembers) ? d.sharedMembers : Array.isArray(d.sharedWith) ? d.sharedWith : [];
+    const owner = d.sharedOwner || { uid: row.owner_id || "", email: "", displayName: "", photoURL: "" };
+    const permission = permissionByDeck.get(String(row.deck_id)) || "view" as SharePermission;
+    return {
+      ...d,
+      id: `shared:${row.deck_id}:${row.id}`,
+      deckId: `shared:${row.deck_id}`,
+      sharedOwner: owner,
+      sharedMembers: members,
+      sharedWith: members,
+      permission,
+      readOnly: permission === "view",
+      updatedAt: d.updatedAt || Date.parse(row.updated_at) || Date.now(),
+    } as BoardDocument;
+  });
+}
+
+export async function loadSharedSlide(deckId: string, slideId: string, uid: string): Promise<BoardDocument | null> {
+  const { data: memberRow, error: memberError } = await supabase.from("board_share_members").select("permission").eq("deck_id", deckId).eq("user_id", uid).maybeSingle();
+  if (memberError) throw memberError;
+  const currentPermission = (memberRow?.permission || "view") as SharePermission;
+  const { data, error } = await supabase.from("shared_slides").select("id,deck_id,data,updated_at").eq("id", slideId).eq("deck_id", deckId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const d: any = data.data || {};
+  const members = Array.isArray(d.sharedMembers) ? d.sharedMembers : Array.isArray(d.sharedWith) ? d.sharedWith : [];
+  const permission = currentPermission;
+  return { ...d, id: `shared:${deckId}:${slideId}`, deckId: `shared:${deckId}`, sharedMembers: members, sharedWith: members, permission, readOnly: permission === "view" } as BoardDocument;
+}
+
+export async function saveSharedSlide(board: BoardDocument, uid: string) {
   const parts = board.id.split(":");
   const deckId = parts[1];
   const slideId = parts[2];
-  if (!deckId || !slideId) return;
-  const { sharedOwner, readOnly, permission, ...clean } = board;
-  const { error } = await supabase.from("shared_slides").upsert({
-    id: slideId,
-    deck_id: deckId,
-    owner_id: sharedOwner?.uid || userId,
-    data: { ...clean, permission: permission ?? "edit", ownerUid: sharedOwner?.uid || "", ownerEmail: sharedOwner?.email || "", ownerName: sharedOwner?.displayName || "", ownerPhotoURL: sharedOwner?.photoURL || "" },
-    updated_at: new Date().toISOString(),
-  });
+  const data = { ...board, id: slideId, deckId, readOnly: false };
+  const { error } = await supabase.from("shared_slides").update({ data, updated_at: new Date().toISOString() }).eq("id", slideId).eq("deck_id", deckId);
   if (error) throw error;
 }

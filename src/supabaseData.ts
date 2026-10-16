@@ -195,3 +195,19 @@ export async function saveSharedSlide(board: BoardDocument, uid: string) {
   const { error } = await supabase.from("shared_slides").update({ data, updated_at: new Date().toISOString() }).eq("id", slideId).eq("deck_id", deckId);
   if (error) throw error;
 }
+
+
+export async function createCheckoutSession(priceId: string) {
+  const origin = window.location.origin;
+  const { data, error } = await supabase.functions.invoke("create-checkout-session", {
+    body: {
+      priceId,
+      successUrl: `${origin}/#premium-success`,
+      cancelUrl: `${origin}/#premium-cancelled`,
+    },
+  });
+  if (error) throw error;
+  const url = data?.url;
+  if (typeof url !== "string" || !url) throw new Error("Stripe Checkout URL was not returned.");
+  return url;
+}

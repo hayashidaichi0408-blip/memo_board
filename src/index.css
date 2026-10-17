@@ -709,3 +709,14 @@ html[data-theme="dark"] .collab-row select {
 .app-shell.is-readonly .shape-resize {
   pointer-events: none !important;
 }
+
+/* Read-only mode keeps viewport navigation available while disabling object manipulation. */
+.app-shell.is-readonly .memo-card,
+.app-shell.is-readonly .board-image-item,
+.app-shell.is-readonly .shape-item,
+.app-shell.is-readonly .line-item,
+.app-shell.is-readonly .board-text-item { cursor: default !important; }
+.app-shell.is-readonly .readonly-premium-banner { position: fixed; z-index: 5000; left: 50%; bottom: 18px; transform: translateX(-50%); display:flex; align-items:center; gap:14px; width:max-content; max-width:calc(100vw - 28px); padding:12px 14px; border:1px solid #39465b; border-radius:14px; background:#171e2b; color:#edf2fb; box-shadow:0 12px 36px rgba(0,0,0,.28); font-size:12px; }
+.readonly-premium-banner button { border:0; border-radius:9px; padding:9px 12px; background:linear-gradient(135deg,#5b63e8,#744ee8); color:#fff; font-weight:800; cursor:pointer; white-space:nowrap; }
+html[data-theme="light"] .app-shell.is-readonly .readonly-premium-banner { background:#fff; color:#20252d; border-color:#dfe4eb; }
+@media(max-width:600px){.app-shell.is-readonly .readonly-premium-banner{left:10px;right:10px;bottom:10px;transform:none;width:auto;flex-wrap:wrap;justify-content:space-between}}

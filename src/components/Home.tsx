@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { VorthinkUser as User } from "../authTypes";
 import type { BoardDocument, SharedUser, SharePermission, ThemeMode, BackgroundPreset } from "../types";
 import type { UserPlanProfile } from "../entitlements";
@@ -8,6 +8,7 @@ import { t } from "../i18n";
 
 type SearchHit = { board: BoardDocument; cardId?: string; cardTitle?: string; snippet: string; match:"boardTitle"|"slideTitle"|"cardTitle"|"content" };
 type Props = {
+  upgradeRequest?: number;
   boards: BoardDocument[]; currentUser: User; onOpen:(id:string,cardId?:string)=>void; onCreate:()=>void; onCreateSlide:(deckId:string)=>void;
   onRename:(id:string)=>void; onRenameDeck:(deckId:string)=>void; onDelete:(id:string)=>void; onCreateFromSearch:(hits:SearchHit[],mode:"cards"|"slides")=>void;
   onSetLabels:(deckId:string,labels:string[])=>void; onToggleBoardFavorite:(deckId:string)=>void;
@@ -27,7 +28,7 @@ function groups(boards:BoardDocument[],language:Language){
    id,name:slides[0]?.deckName||slides[0]?.name||tr("untitledBoard"),
    favorite:slides.some(s=>s.favorite===true),
    labels:[...new Set(slides.flatMap(s=>s.labels||[]))],
-   sharedWith:slides[0]?.sharedMembers||slides[0]?.sharedWith||[],sharedOwner:slides[0]?.sharedOwner,
+   sharedWith:(slides[0]?.sharedMembers?.length?slides[0].sharedMembers:slides[0]?.sharedWith)||[],sharedOwner:slides[0]?.sharedOwner,
    readOnly:!!slides[0]?.readOnly,permission:slides[0]?.permission,
    slides:[...slides].sort((a,b)=>(a.slideOrder||1)-(b.slideOrder||1))
  }))
@@ -55,7 +56,7 @@ function ToolGuidePage({theme,language}:{theme:ThemeMode;language:Language}){
  return <section className={`tool-guide-page ${theme}`}><div className="tool-guide-page-head"><div><span className="home-eyebrow">VORTHINK GUIDE</span><h1>{tr("guidePageTitle")}</h1><p>{tr("guidePageSub")}</p></div></div><div className="tool-guide-cards">{items.map(([kind,title,desc])=><article className="tool-guide-card" key={kind}><div className="tool-guide-icon-box"><ToolIcon kind={kind}/></div><div><h3>{title}</h3><p>{desc}</p></div></article>)}</div><div className="tool-guide-note"><strong>{tr("rangeSelect")}</strong><span>{tr("rangeSelectDesc")}</span></div></section>;
 }
 
-export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,onCreate,onCreateSlide,onRename,onRenameDeck,onDelete,onCreateFromSearch,onSetLabels,onToggleBoardFavorite,onShare,onRemoveShare,onGrantPremium,onUpgrade,onSignOut,theme,onToggleTheme,language,onLanguageChange,homeBackground,onHomeBackgroundChange}:Props){
+export function Home({upgradeRequest=0,boards,currentUser,premium,planProfile,planLoading,onOpen,onCreate,onCreateSlide,onRename,onRenameDeck,onDelete,onCreateFromSearch,onSetLabels,onToggleBoardFavorite,onShare,onRemoveShare,onGrantPremium,onUpgrade,onSignOut,theme,onToggleTheme,language,onLanguageChange,homeBackground,onHomeBackgroundChange}:Props){
  const [query,setQuery]=useState("");
  const [field,setField]=useState<"boardTitle"|"slideTitle"|"cardTitle"|"content">("cardTitle");
  const [filter,setFilter]=useState<string>("all");
@@ -74,6 +75,7 @@ export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,
  const [adminDays,setAdminDays]=useState("30");
  const [adminMessage,setAdminMessage]=useState("");
  const [adminOpen,setAdminOpen]=useState(false); const [guideOpen,setGuideOpen]=useState(false); const [upgradePrompt,setUpgradePrompt]=useState(false);
+ useEffect(()=>{if(upgradeRequest>0)setUpgradePrompt(true)},[upgradeRequest]);
  const tr=(k:Parameters<typeof t>[1])=>t(language,k);
  const deckGroups=useMemo(()=>groups(boards,language),[boards,language]);
  const labels=useMemo(()=>[...new Set(deckGroups.flatMap(d=>d.labels))].sort(),[deckGroups]);

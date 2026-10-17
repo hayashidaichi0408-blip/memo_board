@@ -94,7 +94,8 @@ export async function grantPremiumByEmail(email: string, days: number) {
 }
 
 export async function saveShare(deckId: string, owner: { uid: string; email: string; displayName: string; photoURL: string }, slides: BoardDocument[]) {
-  const members = (slides[0]?.sharedMembers || slides[0]?.sharedWith || []).filter((m): m is SharedUser => !!m && typeof m.uid === "string" && m.uid.length > 0 && typeof m.email === "string");
+  const memberSource = (slides[0]?.sharedMembers?.length ? slides[0].sharedMembers : slides[0]?.sharedWith) || [];
+  const members = memberSource.filter((m): m is SharedUser => !!m && typeof m.uid === "string" && m.uid.length > 0 && typeof m.email === "string");
   const deckName = slides[0]?.deckName || slides[0]?.name || "Vorthink";
   // Avoid PostgREST ON CONFLICT targets here: existing deployments may not yet
   // have UNIQUE(deck_id) / UNIQUE(deck_id,user_id) constraints. Read first,
@@ -128,12 +129,19 @@ export async function saveShare(deckId: string, owner: { uid: string; email: str
       permission: slide.sharedWith?.find((m) => m.uid === owner.uid)?.permission || slide.permission || "view",
       readOnly: false,
     };
+    const { data: current, error: currentError } = await supabase.from("shared_slides")
+      .select("id,data,updated_at").eq("id", slide.id).eq("deck_id", deckId).maybeSingle();
+    if (currentError) throw currentError;
+    const incomingTime = Number(slide.updatedAt || 0);
+    const currentTime = Number(current?.data?.updatedAt || (current?.updated_at ? Date.parse(current.updated_at) : 0) || 0);
+    // A stale copy from the owner's browser must not overwrite a newer collaborator edit.
+    if (current && currentTime > incomingTime) continue;
     const { error } = await supabase.from("shared_slides").upsert({
       id: slide.id,
       deck_id: deckId,
       owner_id: owner.uid,
       data,
-      updated_at: new Date(slide.updatedAt || Date.now()).toISOString(),
+      updated_at: new Date(incomingTime || Date.now()).toISOString(),
     }, { onConflict: "id" });
     if (error) throw error;
   }
@@ -186,6 +194,22 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
       updatedAt: d.updatedAt || Date.parse(row.updated_at) || Date.now(),
     } as BoardDocument;
   });
+}
+
+/** Fetch the latest shared slide copies owned by the current user. Owners use this to reflect edits made by collaborators. */
+export async function loadOwnerSharedSlideUpdates(ownerId: string, deckIds: string[]) {
+  if (!deckIds.length) return [] as Array<{ id: string; deckId: string; data: BoardDocument; updatedAt: number }>;
+  const { data, error } = await supabase.from("shared_slides")
+    .select("id,deck_id,data,updated_at")
+    .eq("owner_id", ownerId)
+    .in("deck_id", deckIds);
+  if (error) throw error;
+  return (data ?? []).map((row: any) => ({
+    id: String(row.id),
+    deckId: String(row.deck_id),
+    data: row.data as BoardDocument,
+    updatedAt: Date.parse(row.updated_at) || 0,
+  }));
 }
 
 export async function loadSharedSlide(deckId: string, slideId: string, uid: string): Promise<BoardDocument | null> {

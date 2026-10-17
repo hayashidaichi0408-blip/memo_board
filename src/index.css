@@ -617,3 +617,19 @@ html[data-theme="dark"] .home-language-control{background:#1a2230;border-color:#
 @media(max-width:680px){.board{touch-action:none}.board-world{will-change:transform}.board{overscroll-behavior:contain}}
 
 .profile-upgrade-button{margin:4px 0;width:100%;}
+
+
+/* Requested final UI adjustments: bottom toolbar and dark-mode form/menu contrast. */
+.app-shell{grid-template-rows:minmax(0,1fr) var(--toolbar-h) var(--status-h)}
+.app-shell>.toolbar{grid-row:2;grid-column:1}
+.app-shell>.board-host{grid-row:1;grid-column:1;min-height:0}
+.sidebar-slides-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 8px}
+.sidebar-slides-heading .sidebar-slides-title{padding:8px 0;margin:0}
+.sidebar-add-slide{white-space:nowrap;padding:7px 9px;border:1px solid #cfd5df;border-radius:9px;background:#f3f5f8;color:#252b36;font-size:12px;font-weight:700;cursor:pointer}
+.sidebar-add-slide:disabled{opacity:.45;cursor:not-allowed}
+html[data-theme="dark"] input:not([type="color"]),html[data-theme="dark"] textarea,html[data-theme="dark"] select,html[data-theme="dark"] [contenteditable="true"]{background-color:#202938!important;color:#f1f5fb!important;border-color:#3a465a!important;caret-color:#fff}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#a3afc1!important}
+html[data-theme="dark"] .share-modal input,html[data-theme="dark"] .share-modal textarea,html[data-theme="dark"] .share-modal select,html[data-theme="dark"] .collaborators-popover input{background:#202938!important;color:#fff!important;border-color:#3a465a!important}
+html[data-theme="dark"] .sidebar-add-slide{background:#242e40!important;color:#f3f6fc!important;border-color:#3c4960!important}
+html[data-theme="dark"] .toolbar{border-top:1px solid #30394b!important;border-bottom:0!important}
+@media(max-width:680px){.app-shell{grid-template-rows:minmax(0,1fr) auto var(--status-h)}.app-shell>.toolbar{grid-row:2;min-height:54px}.app-shell>.board-host{grid-row:1}}

@@ -622,3 +622,29 @@ html[data-theme="dark"] .home-language-control{background:#1a2230;border-color:#
 .sidebar-slides-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px 6px}.sidebar-slides-heading .sidebar-slides-title{padding:0;margin:0}.sidebar-add-slide{flex:0 0 auto;padding:5px 9px;border:1px solid #d9deea;border-radius:8px;background:#f7f8fc;color:#374151;font-size:11px;font-weight:700;cursor:pointer}.sidebar-add-slide:hover{background:#e9edff;border-color:#9aa9f5}.sidebar-add-slide:disabled{opacity:.4;cursor:not-allowed}html[data-theme="dark"] .sidebar-add-slide{background:#202a3b;color:#e8edf5;border-color:#3a465b}html[data-theme="dark"] .editor-toolbar{border-top-color:#343d4e;border-bottom:0}
 
 .settings-close-x{display:grid;place-items:center;width:36px!important;height:36px!important;padding:0!important;border:1px solid #dfe3e8!important;border-radius:10px!important;background:#f4f6f9!important;color:#505866!important;font-size:25px!important;line-height:1;cursor:pointer!important}.settings-close-x:hover{background:#e9edf5!important}.default-background-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.default-background-actions button{min-height:36px;padding:8px 11px;border-radius:9px;font-size:12px;cursor:pointer}.default-background-note{display:block;margin-top:8px;color:#7b8492}html[data-theme="dark"] .settings-close-x{background:#202a3b!important;color:#edf2fb!important;border-color:#3a465b!important}html[data-theme="dark"] .default-background-note{color:#aab6c8}
+
+
+/* Dark mode: consistently dark controls in search, share dialogs and popovers. */
+html[data-theme="dark"] input:not([type="color"]):not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select,
+html[data-theme="dark"] .share-modal input,
+html[data-theme="dark"] .shared-page-search input,
+html[data-theme="dark"] .search-box-large input,
+html[data-theme="dark"] .search-box-large select {
+  background-color: #171e2b !important; color: #edf2fb !important; border-color: #39465b !important;
+  color-scheme: dark;
+}
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #9aa8bb !important; }
+html[data-theme="dark"] .share-modal, html[data-theme="dark"] .share-popover,
+html[data-theme="dark"] .collab-list, html[data-theme="dark"] .search-create-modal {
+  background: #171e2b !important; color: #edf2fb !important; border-color: #39465b !important;
+}
+/* A free-plan locked slide stays visible but its memo content cannot be edited. */
+.app-shell.is-readonly .memo-title,
+.app-shell.is-readonly .rich-editor,
+.app-shell.is-readonly .child-memo-list,
+.app-shell.is-readonly .memo-card-body input,
+.app-shell.is-readonly .memo-card-body textarea { pointer-events: none !important; }
+.app-shell.is-readonly .memo-title { border-color: transparent !important; background: transparent !important; }
+.app-shell.is-readonly .rich-editor { user-select: text; }

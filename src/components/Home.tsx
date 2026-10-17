@@ -120,8 +120,8 @@ export function Home({boards,currentUser,premium,planProfile,planLoading,onOpen,
       <div className="home-sidebar-title">{tr("labelsTitle")}</div>
       <div className="label-list">{labels.map(l=><button key={l} className={`home-sidebar-button ${filter===`label:${l}`?"active":""}`} onClick={()=>{setGuideOpen(false);setFilter(`label:${l}`)}}><span className="label-dot"/> {l}</button>)}{!labels.length&&<div className="sidebar-hint">{tr("labelsHint")}</div>}</div>
       <div className="home-sidebar-title">{tr("share")}</div>
-      <button className={`home-sidebar-button ${filter==="sharedOut"||filter==="sharedLocked"?"active":""}`} onClick={()=>{setGuideOpen(false);setFilter(premium?"sharedOut":"sharedLocked");setSharedPersonQuery("")}}><span>↗</span> {tr("sharedOut")}</button>
-      <button className={`home-sidebar-button ${filter==="sharedIn"||filter==="sharedLocked"?"active":""}`} onClick={()=>{setGuideOpen(false);setFilter(premium?"sharedIn":"sharedLocked");setSharedPersonQuery("")}}><span>↙</span> {tr("sharedIn")}</button>
+      <button className={`home-sidebar-button ${filter==="sharedOut"||filter==="sharedLocked"?"active":""}`} onClick={()=>{setGuideOpen(false);setFilter("sharedOut");setSharedPersonQuery("")}}><span>↗</span> {tr("sharedOut")}</button>
+      <button className={`home-sidebar-button ${filter==="sharedIn"||filter==="sharedLocked"?"active":""}`} onClick={()=>{setGuideOpen(false);setFilter("sharedIn");setSharedPersonQuery("")}}><span>↙</span> {tr("sharedIn")}</button>
     </aside>
     <main className="home-main">
       {guideOpen ? <ToolGuidePage theme={theme} language={language}/> : <>

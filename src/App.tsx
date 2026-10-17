@@ -137,7 +137,7 @@ function AppInner({user}:{user:VorthinkUser}){
    const timer=window.setTimeout(()=>{
      saveOwnedBoards(user.uid,store.boards).catch(error=>console.error("Supabase save failed",error));
      const decks=new Map<string,BoardDocument[]>();
-     for(const b of store.boards){const d=b.deckId||b.id;if(b.sharedWith?.length){const arr=decks.get(d)||[];arr.push(b);decks.set(d,arr)}}
+     for(const b of store.boards){const d=b.deckId||b.id;const validMembers=(b.sharedMembers||b.sharedWith||[]).filter(m=>!!m&&typeof m.uid==="string"&&m.uid.length>0&&typeof m.email==="string");if(validMembers.length){const arr=decks.get(d)||[];arr.push({...b,sharedWith:validMembers,sharedMembers:validMembers});decks.set(d,arr)}}
      if(premium){
        for(const [deckId,slides] of decks){
          void saveShare(deckId,{uid:user.uid,email:user.email||"",displayName:user.displayName||tr("user"),photoURL:user.photoURL||""},slides).catch(error=>console.error("Supabase shared save failed",error));
@@ -165,7 +165,7 @@ function AppInner({user}:{user:VorthinkUser}){
    const normalized=email.trim().toLowerCase();
    if(!normalized)return {ok:false,message:language==="en"?"Please enter an email address.":language==="ko"?"이메일 주소를 입력하세요.":language==="zh"?"请输入邮箱地址。":"メールアドレスを入力してください。"};
    const person=await findProfileByEmail(normalized);
-   if(!person)return {ok:false,message:language==="en"?"That email address has not signed in yet.":language==="ko"?"해당 이메일 주소의 사용자가 아직 로그인하지 않았습니다.":language==="zh"?"该邮箱对应的用户尚未登录。":"そのメールアドレスのユーザーがまだログインしていません。"};
+   if(!person || typeof person.uid!=="string" || !person.uid)return {ok:false,message:language==="en"?"That email address has not signed in yet.":language==="ko"?"해당 이메일 주소의 사용자가 아직 로그인하지 않았습니다.":language==="zh"?"该邮箱对应的用户尚未登录。":"そのメールアドレスのユーザーがまだログインしていません。"};
    if(person.uid===user.uid)return {ok:false,message:language==="en"?"You cannot share with yourself.":language==="ko"?"자기 자신에게는 공유할 수 없습니다.":language==="zh"?"不能共享给自己。":"自分自身には共有できません。"};
    const shared={uid:person.uid,email:person.email||normalized,displayName:person.displayName||person.email||normalized,photoURL:person.photoURL||"",permission};
    const slides=store.boards.filter(b=>(b.deckId||b.id)===deckId).sort((a,b)=>(a.slideOrder||1)-(b.slideOrder||1));

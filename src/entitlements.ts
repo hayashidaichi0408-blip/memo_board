@@ -71,7 +71,7 @@ export function isOwnedBoardEditable(
       .slice(0, FREE_MAX_BOARDS)
       .map(deckKey),
   );
-  return firstThreeDecks.has(deckKey(board));
+  return firstThreeDecks.has(deckKey(board)) && (board.slideOrder ?? 1) <= FREE_MAX_SLIDES_PER_BOARD;
 }
 
 /** Count actual whiteboards/decks, not slides. */

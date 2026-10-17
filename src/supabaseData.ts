@@ -74,7 +74,8 @@ export async function findProfileByEmail(email: string) {
     .ilike("email", email.trim())
     .maybeSingle();
   if (error) throw error;
-  return data ? { uid: data.id, email: data.email || email, displayName: data.display_name || undefined, photoURL: data.photo_url || undefined } : null;
+  if (!data || typeof data.id !== "string" || !data.id) return null;
+  return { uid: data.id, email: data.email || email, displayName: data.display_name || undefined, photoURL: data.photo_url || undefined };
 }
 
 export async function grantPremiumByEmail(email: string, days: number) {
@@ -91,7 +92,7 @@ export async function grantPremiumByEmail(email: string, days: number) {
 }
 
 export async function saveShare(deckId: string, owner: { uid: string; email: string; displayName: string; photoURL: string }, slides: BoardDocument[]) {
-  const members = slides[0]?.sharedWith || [];
+  const members = (slides[0]?.sharedMembers || slides[0]?.sharedWith || []).filter((m): m is SharedUser => !!m && typeof m.uid === "string" && m.uid.length > 0 && typeof m.email === "string");
   const deckName = slides[0]?.deckName || slides[0]?.name || "Vorthink";
   // Avoid PostgREST ON CONFLICT targets here: existing deployments may not yet
   // have UNIQUE(deck_id) / UNIQUE(deck_id,user_id) constraints. Read first,
@@ -140,6 +141,7 @@ export async function updateShareMembers(deckId: string, ownerId: string, member
   const { error: deleteError } = await supabase.from("board_share_members").delete().eq("deck_id", deckId);
   if (deleteError) throw deleteError;
   for (const member of members) {
+    if (!member || typeof member.uid !== "string" || !member.uid || member.uid === ownerId) continue;
     const { error } = await supabase.from("board_share_members").insert({ deck_id: deckId, user_id: member.uid, permission: member.permission || "view" });
     if (error) throw error;
   }

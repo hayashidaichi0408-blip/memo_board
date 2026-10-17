@@ -163,7 +163,11 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
   const { data: memberRows, error: memberError } = await supabase.from("board_share_members").select("deck_id,permission").eq("user_id", uid);
   if (memberError) throw memberError;
   const permissionByDeck = new Map((memberRows ?? []).map((r: any) => [String(r.deck_id), String(r.permission || "view") as SharePermission]));
-  const { data, error } = await supabase.from("shared_slides").select("id,deck_id,data,updated_at").order("updated_at", { ascending: false });
+  if (permissionByDeck.size === 0) return [];
+  const { data, error } = await supabase.from("shared_slides")
+    .select("id,deck_id,owner_id,data,updated_at")
+    .in("deck_id", [...permissionByDeck.keys()])
+    .order("updated_at", { ascending: false });
   if (error) throw error;
   return (data ?? []).map((row: any) => {
     const d = row.data || {};

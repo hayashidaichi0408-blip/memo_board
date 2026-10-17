@@ -111,14 +111,13 @@ function AppInner({user}:{user:VorthinkUser}){
  },[user.uid]);
  useEffect(()=>{
    let cancelled=false;
-   if(!premium){
-     setSharedBoards([]);
-     return;
-   }
+   // Load shared-board metadata for every signed-in user. Free users see the
+   // shared board in their library but it remains locked by openBoard().
    loadSharedBoards(user.uid).then(incoming=>{
      if(cancelled)return;
-     setSharedBoards(incoming);
-     try{localStorage.setItem(`memo-board-shared-cache:${user.uid}`,JSON.stringify(incoming))}catch{}
+     const visible = premium ? incoming : incoming.map(b=>({...b, readOnly:true}));
+     setSharedBoards(visible);
+     try{localStorage.setItem(`memo-board-shared-cache:${user.uid}`,JSON.stringify(visible))}catch{}
    }).catch(error=>console.error("Supabase shared data load failed",error));
    return()=>{cancelled=true};
  },[user.uid,premium]);

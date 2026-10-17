@@ -71,10 +71,7 @@ export function isOwnedBoardEditable(
       .slice(0, FREE_MAX_BOARDS)
       .map(deckKey),
   );
-  // Free accounts can edit only slide 1 of each of their first three decks.
-  // If slide 1 is deleted and the remaining slides are renumbered, slideOrder
-  // must be updated by the delete/renumber flow before it becomes editable.
-  return firstThreeDecks.has(deckKey(board)) && (board.slideOrder ?? 1) <= 1;
+  return firstThreeDecks.has(deckKey(board));
 }
 
 /** Count actual whiteboards/decks, not slides. */

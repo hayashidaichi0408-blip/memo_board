@@ -68,9 +68,11 @@ export async function loadPlanProfile(uid: string): Promise<UserPlanProfile | nu
 }
 
 export async function findProfileByEmail(email: string) {
-  const { data, error } = await supabase.rpc("find_profile_by_email", {
-    lookup_email: email.trim(),
-  });
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id,email,display_name,photo_url")
+    .ilike("email", email.trim())
+    .maybeSingle();
   if (error) throw error;
   return data ? { uid: data.id, email: data.email || email, displayName: data.display_name || undefined, photoURL: data.photo_url || undefined } : null;
 }
@@ -91,28 +93,27 @@ export async function grantPremiumByEmail(email: string, days: number) {
 export async function saveShare(deckId: string, owner: { uid: string; email: string; displayName: string; photoURL: string }, slides: BoardDocument[]) {
   const members = slides[0]?.sharedWith || [];
   const deckName = slides[0]?.deckName || slides[0]?.name || "Vorthink";
-  // Do not use ON CONFLICT(deck_id): older databases may not have a unique
-  // constraint on deck_id, which causes PostgreSQL 42P10 on every autosave.
-  const sharePayload = {
-    owner_id: owner.uid,
-    deck_name: deckName,
-    updated_at: new Date().toISOString(),
-  };
-  const { data: existingShare, error: findShareError } = await supabase
-    .from("board_shares").select("deck_id").eq("deck_id", deckId).maybeSingle();
-  if (findShareError) throw findShareError;
-  const shareResult = existingShare
-    ? await supabase.from("board_shares").update(sharePayload).eq("deck_id", deckId).eq("owner_id", owner.uid)
+  // Avoid PostgREST ON CONFLICT targets here: existing deployments may not yet
+  // have UNIQUE(deck_id) / UNIQUE(deck_id,user_id) constraints. Read first,
+  // then update the matching row or insert a new one.
+  const { data: existingShare, error: existingShareError } = await supabase
+    .from("board_shares").select("deck_id").eq("deck_id", deckId).limit(1).maybeSingle();
+  if (existingShareError) throw existingShareError;
+  const sharePayload = { owner_id: owner.uid, deck_name: deckName, updated_at: new Date().toISOString() };
+  const shareWrite = existingShare
+    ? await supabase.from("board_shares").update(sharePayload).eq("deck_id", deckId)
     : await supabase.from("board_shares").insert({ deck_id: deckId, ...sharePayload });
-  if (shareResult.error) throw shareResult.error;
+  if (shareWrite.error) throw shareWrite.error;
 
   for (const member of members) {
-    const { error } = await supabase.from("board_share_members").upsert({
-      deck_id: deckId,
-      user_id: member.uid,
-      permission: member.permission || "view",
-    }, { onConflict: "deck_id,user_id" });
-    if (error) throw error;
+    const { data: existingMember, error: existingMemberError } = await supabase
+      .from("board_share_members").select("deck_id,user_id").eq("deck_id", deckId).eq("user_id", member.uid).limit(1).maybeSingle();
+    if (existingMemberError) throw existingMemberError;
+    const memberPayload = { permission: member.permission || "view" };
+    const memberWrite = existingMember
+      ? await supabase.from("board_share_members").update(memberPayload).eq("deck_id", deckId).eq("user_id", member.uid)
+      : await supabase.from("board_share_members").insert({ deck_id: deckId, user_id: member.uid, ...memberPayload });
+    if (memberWrite.error) throw memberWrite.error;
   }
 
   for (const slide of slides) {

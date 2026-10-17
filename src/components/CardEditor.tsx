@@ -155,22 +155,6 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
   },[onChange,zoom]);
 
   return <div className="card-editor">
-    <div className="editor-toolbar">
-      <button type="button" title={language==="ja"?"太字":"Bold"} onClick={()=>command("bold")}><b>B</b></button>
-      <button type="button" title={language==="ja"?"斜体":"Italic"} onClick={()=>command("italic")}><i>I</i></button>
-      <button type="button" title={language==="ja"?"下線":"Underline"} onClick={()=>command("underline")}><u>U</u></button>
-      <span className="editor-divider"/>
-      <label className="mini-color" title={language==="ja"?"文字色":language==="ko"?"글자 색상":language==="zh"?"文字颜色":"Text color"}>A<input value={fontColor} type="color" onChange={e=>{setFontColor(e.target.value);command("foreColor",e.target.value)}}/></label>
-      <label className="mini-color mini-color--highlight" title={language==="ja"?"ハイライト":language==="ko"?"하이라이트":language==="zh"?"高亮":"Highlight"}>●<input value={highlight} type="color" onChange={e=>{setHighlight(e.target.value);command("hiliteColor",e.target.value)}}/></label>
-      <label className="line-height-icon" title="行間">↕<select aria-label="行間" value={lineHeight} onChange={e=>onLineHeightChange(Number(e.target.value))}><option value="0.55">0.55</option><option value="0.7">0.70</option><option value="0.9">0.90</option><option value="1.1">1.10</option><option value="1.4">1.40</option><option value="1.8">1.80</option><option value="2.3">2.30</option></select></label>
-      <span className="editor-divider"/>
-      <button type="button" title={tr("addImage")} onClick={()=>fileRef.current?.click()}>▧</button>
-      <button type="button" className={paintMode==="paint"?"editor-active-tool":""} title={tr("paint")} onClick={onPaint}>✎</button>
-      <button type="button" className={paintMode==="eraser"?"editor-active-tool":""} title={tr("eraser")} onClick={onErase}><span className="eraser-icon" aria-hidden="true" /></button>
-      <button type="button" className="child-add-button" title={tr("smallMemo")} onClick={onAddChild}>＋</button>
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseImage}/>
-    </div>
-
     <div className="rich-editor-wrap">
       <div
         ref={editorRef}
@@ -193,5 +177,21 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
 
       {rect&&selectedImage&&<div className="inline-image-corner-resize" data-corner="true" style={{left:rect.left+rect.width-9,top:rect.top+rect.height-9}} onPointerDown={startImageResize} title={language==="ja"?"画像の大きさを変更":language==="ko"?"이미지 크기 변경":language==="zh"?"调整图片大小":"Resize image"}/>}
     </div>
+    <div className="editor-toolbar">
+      <button type="button" title={language==="ja"?"太字":"Bold"} onClick={()=>command("bold")}><b>B</b></button>
+      <button type="button" title={language==="ja"?"斜体":"Italic"} onClick={()=>command("italic")}><i>I</i></button>
+      <button type="button" title={language==="ja"?"下線":"Underline"} onClick={()=>command("underline")}><u>U</u></button>
+      <span className="editor-divider"/>
+      <label className="mini-color" title={language==="ja"?"文字色":language==="ko"?"글자 색상":language==="zh"?"文字颜色":"Text color"}>A<input value={fontColor} type="color" onChange={e=>{setFontColor(e.target.value);command("foreColor",e.target.value)}}/></label>
+      <label className="mini-color mini-color--highlight" title={language==="ja"?"ハイライト":language==="ko"?"하이라이트":language==="zh"?"高亮":"Highlight"}>●<input value={highlight} type="color" onChange={e=>{setHighlight(e.target.value);command("hiliteColor",e.target.value)}}/></label>
+      <label className="line-height-icon" title="行間">↕<select aria-label="行間" value={lineHeight} onChange={e=>onLineHeightChange(Number(e.target.value))}><option value="0.55">0.55</option><option value="0.7">0.70</option><option value="0.9">0.90</option><option value="1.1">1.10</option><option value="1.4">1.40</option><option value="1.8">1.80</option><option value="2.3">2.30</option></select></label>
+      <span className="editor-divider"/>
+      <button type="button" title={tr("addImage")} onClick={()=>fileRef.current?.click()}>▧</button>
+      <button type="button" className={paintMode==="paint"?"editor-active-tool":""} title={tr("paint")} onClick={onPaint}>✎</button>
+      <button type="button" className={paintMode==="eraser"?"editor-active-tool":""} title={tr("eraser")} onClick={onErase}><span className="eraser-icon" aria-hidden="true" /></button>
+      <button type="button" className="child-add-button" title={tr("smallMemo")} onClick={onAddChild}>＋</button>
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseImage}/>
+    </div>
+
   </div>;
 }

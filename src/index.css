@@ -648,3 +648,64 @@ html[data-theme="dark"] .collab-list, html[data-theme="dark"] .search-create-mod
 .app-shell.is-readonly .memo-card-body textarea { pointer-events: none !important; }
 .app-shell.is-readonly .memo-title { border-color: transparent !important; background: transparent !important; }
 .app-shell.is-readonly .rich-editor { user-select: text; }
+
+
+/* Dark theme: force all share UI surfaces and controls to stay dark, including nested portal/popover elements. */
+html[data-theme="dark"] .share-modal,
+html[data-theme="dark"] .share-modal-head,
+html[data-theme="dark"] .share-form,
+html[data-theme="dark"] .share-existing,
+html[data-theme="dark"] .share-existing-head,
+html[data-theme="dark"] .share-user,
+html[data-theme="dark"] .share-empty,
+html[data-theme="dark"] .share-modal .permission-help div,
+html[data-theme="dark"] .collab-pop,
+html[data-theme="dark"] .collab-row,
+html[data-theme="dark"] .shared-person-search,
+html[data-theme="dark"] .shared-person-search input,
+html[data-theme="dark"] .profile-menu,
+html[data-theme="dark"] .board-menu-pop,
+html[data-theme="dark"] .tool-menu,
+html[data-theme="dark"] .shape-color-menu {
+  background-color: #171e2b !important;
+  color: #edf2fb !important;
+  border-color: #39465b !important;
+}
+html[data-theme="dark"] .share-modal label,
+html[data-theme="dark"] .share-modal h3,
+html[data-theme="dark"] .share-modal strong,
+html[data-theme="dark"] .share-modal .permission-help strong,
+html[data-theme="dark"] .share-modal .share-user button,
+html[data-theme="dark"] .collab-pop,
+html[data-theme="dark"] .collab-row select {
+  color: #edf2fb !important;
+}
+html[data-theme="dark"] .share-modal p,
+html[data-theme="dark"] .share-modal small,
+html[data-theme="dark"] .share-modal .permission-help span,
+html[data-theme="dark"] .share-modal .share-existing-head span {
+  color: #aab6c8 !important;
+}
+html[data-theme="dark"] .share-modal .modal-close,
+html[data-theme="dark"] .share-modal .share-user-avatar,
+html[data-theme="dark"] .share-modal .share-primary,
+html[data-theme="dark"] .collab-row select {
+  background: #202a3b !important;
+  color: #edf2fb !important;
+  border-color: #39465b !important;
+}
+/* Free plan: boards beyond the first three stay visible but the whole board is read-only. */
+.app-shell.is-readonly .memo-card button,
+.app-shell.is-readonly .memo-card input,
+.app-shell.is-readonly .memo-card textarea,
+.app-shell.is-readonly .memo-card select,
+.app-shell.is-readonly .memo-card [contenteditable="true"],
+.app-shell.is-readonly .board-image-delete,
+.app-shell.is-readonly .board-image-drag,
+.app-shell.is-readonly .board-image-resize-anchor,
+.app-shell.is-readonly .resize-handle,
+.app-shell.is-readonly .card-menu,
+.app-shell.is-readonly .shape-controls,
+.app-shell.is-readonly .shape-resize {
+  pointer-events: none !important;
+}

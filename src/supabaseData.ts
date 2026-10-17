@@ -68,14 +68,16 @@ export async function loadPlanProfile(uid: string): Promise<UserPlanProfile | nu
 }
 
 export async function findProfileByEmail(email: string) {
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id,email,display_name,photo_url")
-    .ilike("email", email.trim())
-    .maybeSingle();
-  if (error) throw error;
-  if (!data || typeof data.id !== "string" || !data.id) return null;
-  return { uid: data.id, email: data.email || email, displayName: data.display_name || undefined, photoURL: data.photo_url || undefined };
+  // A profile may exist but be hidden from the browser by profiles RLS.
+  // Resolve the target through the restricted SECURITY DEFINER RPC instead.
+  const normalizedEmail = email.trim().toLowerCase();
+  const { data, error } = await supabase.rpc("find_profile_for_board_share", {
+    target_email: normalizedEmail,
+  });
+  if (error) throw new Error(`ユーザー検索に失敗しました: ${error.message}`);
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row || typeof row.id !== "string" || !row.id) return null;
+  return { uid: row.id, email: row.email || normalizedEmail, displayName: row.display_name || undefined, photoURL: row.photo_url || undefined };
 }
 
 export async function grantPremiumByEmail(email: string, days: number) {

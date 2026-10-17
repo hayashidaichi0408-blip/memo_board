@@ -93,13 +93,35 @@ export async function grantPremiumByEmail(email: string, days: number) {
 export async function saveShare(deckId: string, owner: { uid: string; email: string; displayName: string; photoURL: string }, slides: BoardDocument[]) {
   const members = slides[0]?.sharedWith || [];
   const deckName = slides[0]?.deckName || slides[0]?.name || "Vorthink";
-  const { error: shareError } = await supabase.from("board_shares").upsert({
-    deck_id: deckId,
+  // board_shares.deck_id is not guaranteed to have a UNIQUE constraint in older
+  // deployments. Avoid PostgREST upsert(onConflict: "deck_id"), which fails with
+  // PostgreSQL 42P10 when that constraint is absent. Update an existing row or
+  // insert a new one instead; only the owner can access this row through RLS.
+  const sharePayload = {
     owner_id: owner.uid,
     deck_name: deckName,
     updated_at: new Date().toISOString(),
-  }, { onConflict: "deck_id" });
-  if (shareError) throw shareError;
+  };
+  const { data: existingShare, error: lookupShareError } = await supabase
+    .from("board_shares")
+    .select("deck_id")
+    .eq("deck_id", deckId)
+    .limit(1)
+    .maybeSingle();
+  if (lookupShareError) throw lookupShareError;
+
+  if (existingShare) {
+    const { error: shareError } = await supabase
+      .from("board_shares")
+      .update(sharePayload)
+      .eq("deck_id", deckId);
+    if (shareError) throw shareError;
+  } else {
+    const { error: shareError } = await supabase
+      .from("board_shares")
+      .insert({ ...sharePayload, deck_id: deckId });
+    if (shareError) throw shareError;
+  }
 
   for (const member of members) {
     const { error } = await supabase.from("board_share_members").upsert({

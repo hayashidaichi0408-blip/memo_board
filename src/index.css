@@ -745,3 +745,12 @@ html[data-theme="dark"] .home,html[data-theme="dark"] body{background:#10141c;co
 html[data-theme="dark"] .board-host{background-color:var(--board-color,#10141c)!important}
 
 .shared-plan-lock{position:absolute;z-index:2;top:12px;right:12px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(20,25,34,.78);font-size:15px}
+
+/* Sort controls occupy a full-width row above the board tiles, not a tile-sized grid cell. */
+.board-library .board-sort-control{grid-column:1/-1;grid-row:1;justify-content:flex-start;margin:0 0 2px;padding:0 0 2px;}
+.tool-guide-extra{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0;}
+.tool-guide-extra section{padding:18px 20px;border:1px solid rgba(130,140,155,.25);border-radius:14px;background:rgba(130,140,155,.06);}
+.tool-guide-extra h2{font-size:16px;margin:0 0 12px;}
+.tool-guide-extra p{font-size:13px;line-height:1.75;margin:8px 0;}
+html[data-theme="dark"] .tool-guide-extra section{background:#171e2b;border-color:#39465b;}
+@media(max-width:700px){.tool-guide-extra{grid-template-columns:1fr}.memo-card{touch-action:none}.memo-card-header{touch-action:none}.drag-grip{min-width:30px;min-height:30px;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}}

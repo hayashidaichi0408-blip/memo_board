@@ -179,7 +179,7 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
   const { data: ownerProfiles, error: ownerProfilesError } = ownerIds.length
     ? await supabase.from("profiles").select("id,plan,premium_until").in("id", ownerIds)
     : { data: [], error: null as any };
-  if (ownerProfilesError) console.warn("Could not load share owner plan; continuing with shared board access.", ownerProfilesError);
+  if (ownerProfilesError) console.warn("Could not load share owner plan; shared boards will be locked until the owner plan can be verified.", ownerProfilesError);
   const ownerPlanById = new Map((ownerProfiles ?? []).map((p: any) => [String(p.id), p.plan === "admin" || (p.plan === "premium" && (!p.premium_until || Date.parse(p.premium_until) > Date.now()))]));
   const { data, error } = await supabase.from("shared_slides")
     .select("id,deck_id,owner_id,data,updated_at")
@@ -192,7 +192,7 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
     const owner = d.sharedOwner || { uid: row.owner_id || "", email: "", displayName: "", photoURL: "" };
     const permission = permissionByDeck.get(String(row.deck_id)) || "view" as SharePermission;
     const ownerId = ownerByDeck.get(String(row.deck_id)) || String(row.owner_id || "");
-    const ownerPlanFree = ownerPlanById.has(ownerId) ? !ownerPlanById.get(ownerId) : false;
+    const ownerPlanFree = ownerPlanById.has(ownerId) ? !ownerPlanById.get(ownerId) : true;
     return {
       ...d,
       id: `shared:${row.deck_id}:${row.id}`,

@@ -53,7 +53,7 @@ function ToolGuidePage({theme,language}:{theme:ThemeMode;language:Language}){
  const items=[
   ["select",tr("toolSelect"),tr("guideSelect")],["move",tr("toolMove"),tr("guideMove")],["text",tr("toolText"),tr("guideText")],["shapeText",tr("toolShapeText"),tr("guideShapeText")],["shape",tr("toolShape"),tr("guideShape")],["line",tr("toolLine"),tr("guideLine")],["arrow",tr("toolArrow"),tr("guideArrow")],["paint",tr("toolPaint"),tr("guidePaint")],["eraser",tr("toolEraser"),tr("guideEraser")]
  ];
- return <section className={`tool-guide-page ${theme}`}><div className="tool-guide-page-head"><div><span className="home-eyebrow">VORTHINK GUIDE</span><h1>{tr("guidePageTitle")}</h1><p>{tr("guidePageSub")}</p></div></div><div className="tool-guide-cards">{items.map(([kind,title,desc])=><article className="tool-guide-card" key={kind}><div className="tool-guide-icon-box"><ToolIcon kind={kind}/></div><div><h3>{title}</h3><p>{desc}</p></div></article>)}</div><div className="tool-guide-note"><strong>{tr("rangeSelect")}</strong><span>{tr("rangeSelectDesc")}</span></div></section>;
+ return <section className={`tool-guide-page ${theme}`}><div className="tool-guide-page-head"><div><span className="home-eyebrow">VORTHINK GUIDE</span><h1>{tr("guidePageTitle")}</h1><p>{tr("guidePageSub")}</p></div></div><div className="tool-guide-cards">{items.map(([kind,title,desc])=><article className="tool-guide-card" key={kind}><div className="tool-guide-icon-box"><ToolIcon kind={kind}/></div><div><h3>{title}</h3><p>{desc}</p></div></article>)}</div><div className="tool-guide-extra"><section><h2>画面・表示の切り替え</h2><p><strong>ライトモード／ダークモード：</strong>上部の太陽・月ボタンで切り替えます。画面全体の明るさを変更します。</p><p><strong>設定（⚙）：</strong>背景色・背景パターン、言語、キー操作などを設定します。項目は設定画面内で確認できます。</p><p><strong>グリッド（▦）：</strong>ボード上の方眼線を表示／非表示にします。</p><p><strong>ズーム：</strong>＋／−で拡大・縮小し、照準のボタンで表示位置と倍率を初期状態に戻します。</p></section><section><h2>ボード・スライド・カード</h2><p><strong>スライド：</strong>左側のスライド一覧から表示するページを切り替えます。「スライド＋」で新しいスライドを追加します。</p><p><strong>＋カード：</strong>上部の「＋ メモ」ボタンでボード上にカードを追加します。カード内には文章や画像、小メモを入れられます。</p><p><strong>カードの移動：</strong>カード上部の6点マーク（⠿）をドラッグすると移動できます。スマートフォンではカードの余白部分を押したまま動かしても移動できます。</p><p><strong>カードのサイズ変更：</strong>カード右下のハンドルをドラッグします。カード右上の「•••」には複製、削除、重なり順、色、全文コピーなどがあります。</p><p><strong>スライドとカードの違い：</strong>スライドはボード内のページ、カードはそのページ上に配置するメモです。カードを追加してもスライドは増えません。</p></section></div><div className="tool-guide-note"><strong>{tr("rangeSelect")}</strong><span>{tr("rangeSelectDesc")}</span></div></section>;
 }
 
 export function Home({upgradeRequest=0,boards,currentUser,premium,planProfile,planLoading,onOpen,onCreate,onCreateSlide,onRename,onRenameDeck,onDelete,onCreateFromSearch,onSetLabels,onToggleBoardFavorite,onShare,onRemoveShare,onGrantPremium,onUpgrade,onSignOut,theme,onToggleTheme,language,onLanguageChange,homeBackground,onHomeBackgroundChange}:Props){
@@ -65,7 +65,7 @@ export function Home({upgradeRequest=0,boards,currentUser,premium,planProfile,pl
  const [shareModal,setShareModal]=useState<string|null>(null);
  const [newLabel,setNewLabel]=useState("");
  const [shareEmail,setShareEmail]=useState("");
- const [boardSort,setBoardSort]=useState<"created"|"used">("created");
+ const [boardSort,setBoardSort]=useState<"created"|"createdNew"|"used">("created");
  const [recentEmails,setRecentEmails]=useState<string[]>(()=>{try{return JSON.parse(localStorage.getItem("memo-share-recent-emails")||"[]")}catch{return []}});
  const [teamOpen,setTeamOpen]=useState(false); const [teamName,setTeamName]=useState(""); const [teamEmails,setTeamEmails]=useState(""); const [teams,setTeams]=useState<Array<{name:string;emails:string[]}>>(()=>{try{return JSON.parse(localStorage.getItem("memo-share-teams")||"[]")}catch{return []}});
  const [sharePermission,setSharePermission]=useState<SharePermission>("view");
@@ -92,7 +92,7 @@ export function Home({upgradeRequest=0,boards,currentUser,premium,planProfile,pl
    if(filter==="favorite")return d.favorite===true;
    if(filter.startsWith("label:"))return d.labels.includes(filter.slice(6));
    return true;
- }).sort((a,b)=>boardSort==="created"?(a.slides[0].createdAt??a.slides[0].updatedAt)-(b.slides[0].createdAt??b.slides[0].updatedAt):(b.slides[0].lastOpenedAt??b.slides[0].updatedAt)-(a.slides[0].lastOpenedAt??a.slides[0].updatedAt)),[deckGroups,filter,boardSort]);
+ }).sort((a,b)=>boardSort==="created"?(a.slides[0].createdAt??a.slides[0].updatedAt)-(b.slides[0].createdAt??b.slides[0].updatedAt):boardSort==="createdNew"?(b.slides[0].createdAt??b.slides[0].updatedAt)-(a.slides[0].createdAt??a.slides[0].updatedAt):(b.slides[0].lastOpenedAt??b.slides[0].updatedAt)-(a.slides[0].lastOpenedAt??a.slides[0].updatedAt)),[deckGroups,filter,boardSort]);
  const hits=useMemo<SearchHit[]>(()=>{
    const q=query.trim().toLowerCase();if(!q)return[];const out:SearchHit[]=[];
    for(const b of boards){
@@ -141,7 +141,7 @@ export function Home({upgradeRequest=0,boards,currentUser,premium,planProfile,pl
         </>}
       </section>}
       {filter!=="sharedOut"&&filter!=="sharedIn"&&filter!=="sharedLocked"&&<section className="board-library">
-       <div className="board-sort-control"><label>並べ替え</label><select value={boardSort} onChange={e=>setBoardSort(e.target.value as "created"|"used")}><option value="created">作成日時が古い順</option><option value="used">最後に使用した順</option></select></div>
+       <div className="board-sort-control"><label>並べ替え</label><select value={boardSort} onChange={e=>setBoardSort(e.target.value as "created"|"createdNew"|"used")}><option value="created">作成日時が古い順</option><option value="createdNew">作成日時が新しい順</option><option value="used">最後に使用した順</option></select></div>
        {visibleDecks.map(deck=><article className="board-tile" key={deck.id} style={{zIndex:menu===deck.id?50:1}}>
          <button className="board-preview" type="button" onClick={()=>onOpen(deck.slides[0].id)}><div className="mini-grid"/>{deck.slides[0]?.cards.slice(0,4).map(card=><div key={card.id} className={`mini-card mini-card--${card.color}`} style={{left:`${25+(card.x%130)}px`,top:`${25+(card.y%80)}px`}}>{card.title}</div>)}<span className="slide-count">{deck.readOnly?`🔗 ${tr("shared")} · ${permissionLabel(deck.permission,language)} · `:""}{deck.slides.length} {tr("slideCount")}</span></button>
          <div className="board-tile-footer"><div><strong>{deck.name}</strong><span>{deck.slides.length} {tr("slideCount")} · {deck.slides.reduce((n,s)=>n+s.cards.length,0)} {tr("memoCount")}{deck.labels.length?` · ${deck.labels.join(" / ")}`:""}</span></div><div className="tile-menu">

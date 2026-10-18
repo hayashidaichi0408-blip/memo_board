@@ -250,7 +250,7 @@ function AppInner({user}:{user:VorthinkUser}){
  const addSlide=(deckId:string)=>{const slides=deckSlides(store.boards,deckId);if(!canCreateSlide(slides,premium)){setView(HOME);setPremiumProposalRequest(n=>n+1);return;}const base=slides[slides.length-1];const b=base?clone(base):createDefaultBoard();b.id=makeId("board");b.ownerUid=user.uid;b.createdAt=Date.now();b.deckId=deckId;b.deckName=base?.deckName||tr("untitledBoard");b.slideOrder=(slides.at(-1)?.slideOrder||0)+1;b.slideTitle=`${tr("slide")} ${b.slideOrder}`;b.name=b.deckName;b.cards=[];b.boardImages=[];b.boardShapes=[];b.boardLines=[];b.boardTexts=[];b.boardStrokes=[];b.viewport={x:160,y:90,zoom:1};setStore(s=>({...s,boards:[...s.boards,b]}));setView(b.id);setHistory([]);setFuture([])};
  const openBoard=async(id:string,cardId?:string)=>{
    const lockedByOwnerPlan=sharedBoards.some(b=>b.id===id&&b.ownerPlanFree);
-   if(lockedByOwnerPlan){setView(HOME);return;}
+   if(lockedByOwnerPlan){window.alert(language==="en"?"This board is locked because the person who shared it is on the Free plan. You cannot view or edit it.":language==="ko"?"공유한 사용자가 무료 플랜으로 변경하여 이 보드는 잠겼습니다. 열거나 편집할 수 없습니다.":language==="zh"?"由于分享者已改为免费方案，此白板已锁定，无法查看或编辑。":"共有した人がフリープランになったため、このホワイトボードはロックされています。閲覧・編集できません。");setView(HOME);return;}
    if(!id.startsWith("shared:")){setStore(s=>({...s,boards:s.boards.map(b=>(b.deckId||b.id)===(s.boards.find(x=>x.id===id)?.deckId||id)?{...b,lastOpenedAt:Date.now()}:b)}));}
    setHistory([]);setFuture([]);setTool("select");setFocusRequest(null);setSharedLoadError(null);
    if(id.startsWith("shared:")){

@@ -754,3 +754,16 @@ html[data-theme="dark"] .board-host{background-color:var(--board-color,#10141c)!
 .tool-guide-extra p{font-size:13px;line-height:1.75;margin:8px 0;}
 html[data-theme="dark"] .tool-guide-extra section{background:#171e2b;border-color:#39465b;}
 @media(max-width:700px){.tool-guide-extra{grid-template-columns:1fr}.memo-card{touch-action:none}.memo-card-header{touch-action:none}.drag-grip{min-width:30px;min-height:30px;display:grid;place-items:center;touch-action:none;user-select:none;-webkit-user-select:none}}
+
+/* Requested usability fixes: card-local scrolling, clearer text, mobile line completion, dark slide menus */
+.memo-card-body{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;}
+.memo-card-body>.card-editor{flex:1 1 auto;min-height:0;}
+.rich-editor{font-weight:500;overscroll-behavior:contain;}
+.memo-title{font-weight:850;}
+.line-help{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;pointer-events:auto;}
+.line-finish-button{border:1px solid rgba(255,255,255,.25);border-radius:9px;background:#4f46e5;color:#fff;padding:7px 15px;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.18);}
+.line-finish-button:hover{background:#4338ca;}
+html[data-theme="dark"] .slide-nav-menu-pop{background:#1b2230!important;border-color:#343d50!important;color:#e8edf5!important;}
+html[data-theme="dark"] .slide-nav-menu-pop button{color:#e8edf5!important;}
+html[data-theme="dark"] .slide-nav-menu-pop button:hover{background:#2a3548!important;}
+@media(max-width:700px){.line-help{bottom:12px;max-width:calc(100% - 24px);font-size:11px}.line-finish-button{min-height:38px;padding:8px 20px}.memo-card-body{overscroll-behavior-y:contain}}

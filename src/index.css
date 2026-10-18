@@ -720,3 +720,28 @@ html[data-theme="dark"] .collab-row select {
 .readonly-premium-banner button { border:0; border-radius:9px; padding:9px 12px; background:linear-gradient(135deg,#5b63e8,#744ee8); color:#fff; font-weight:800; cursor:pointer; white-space:nowrap; }
 html[data-theme="light"] .app-shell.is-readonly .readonly-premium-banner { background:#fff; color:#20252d; border-color:#dfe4eb; }
 @media(max-width:600px){.app-shell.is-readonly .readonly-premium-banner{left:10px;right:10px;bottom:10px;transform:none;width:auto;flex-wrap:wrap;justify-content:space-between}}
+
+/* Share suggestions, team editor, sorting, and dark first-paint fixes. */
+.board-sort-control{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 14px;color:#747d8b;font-size:12px}
+.board-sort-control select{border:1px solid #d9dde3;border-radius:9px;padding:8px 10px;background:#fff;color:#20242c}
+.share-suggestions{display:flex;flex-direction:column;gap:4px;margin-top:5px}
+.share-suggestions:empty{display:none}
+.share-suggestions button{padding:7px 10px;text-align:left;border:1px solid #dfe4eb;border-radius:8px;background:#f8fafc;color:#28303b;cursor:pointer}
+.team-create-button{margin-top:8px;padding:8px 10px;border:1px solid #d9dde3;border-radius:9px;background:transparent;color:inherit;cursor:pointer}
+.team-create-modal label{display:flex;flex-direction:column;gap:6px;margin:12px 0;font-size:13px}
+.team-create-modal input{width:100%;padding:10px;border:1px solid #d9dde3;border-radius:9px;background:#fff;color:#20242c}
+.team-saved-row{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #e2e6ec}
+.team-saved-row span{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.team-saved-row small{overflow-wrap:anywhere;color:#7a8390}
+.team-saved-row button{padding:6px 8px;border:1px solid #d9dde3;border-radius:7px;background:transparent;color:inherit}
+.readonly-premium-banner.shared-permission-note{bottom:12px;left:auto;right:16px;transform:none;width:auto;max-width:min(440px,calc(100vw - 32px));padding:8px 12px;background:rgba(23,30,43,.92);border-color:rgba(120,137,160,.35);font-size:11px;box-shadow:0 5px 18px rgba(0,0,0,.12)}
+html[data-theme="dark"] .home{background:#10141c;color:#edf2fb}
+html[data-theme="dark"] .board-sort-control select,html[data-theme="dark"] .share-suggestions button,html[data-theme="dark"] .team-create-button,html[data-theme="dark"] .team-create-modal input,html[data-theme="dark"] .team-saved-row button{background:#171e2b!important;color:#edf2fb!important;border-color:#39465b!important}
+html[data-theme="dark"] .team-saved-row{border-color:#39465b}
+html[data-theme="dark"] .team-saved-row small{color:#aab6c8}
+
+html[data-theme="dark"] .share-modal .secondary,html[data-theme="dark"] .search-create-modal .secondary,html[data-theme="dark"] .modal-close{background:#202a3b!important;color:#edf2fb!important;border-color:#39465b!important}
+html[data-theme="dark"] .home,html[data-theme="dark"] body{background:#10141c;color:#edf2fb}
+html[data-theme="dark"] .board-host{background-color:var(--board-color,#10141c)!important}
+
+.shared-plan-lock{position:absolute;z-index:2;top:12px;right:12px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(20,25,34,.78);font-size:15px}

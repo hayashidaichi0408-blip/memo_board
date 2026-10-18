@@ -19,8 +19,8 @@ export type SharedUser = { uid:string; email:string; displayName?:string; photoU
 export type BoardDocument = {
   id: string; name: string; deckId?: string; deckName?: string; slideTitle?: string; slideOrder?: number; cards: MemoCard[]; boardStrokes: Stroke[]; boardImages: BoardImage[];
   boardShapes?: BoardShape[]; boardLines?: BoardLine[]; boardTexts?: BoardText[];
-  createdAt?: number; ownerUid?: string; backgroundPreset?: BackgroundPreset;
-  viewport: Viewport; showGrid: boolean; backgroundColor?: string; updatedAt: number; favorite?: boolean; labels?: string[]; sharedWith?: SharedUser[]; sharedMembers?: SharedUser[]; sharedOwner?: SharedUser; permission?:SharePermission; readOnly?: boolean;
+  createdAt?: number; lastOpenedAt?: number; ownerUid?: string; backgroundPreset?: BackgroundPreset;
+  viewport: Viewport; showGrid: boolean; backgroundColor?: string; updatedAt: number; favorite?: boolean; labels?: string[]; sharedWith?: SharedUser[]; sharedMembers?: SharedUser[]; sharedOwner?: SharedUser; permission?:SharePermission; readOnly?: boolean; ownerPlanFree?: boolean;
 };
 export type AppStore = { activeBoardId: string | null; boards: BoardDocument[]; freeEditableBoardIds?: string[] };
 export const CARD_MIN_WIDTH = 260;

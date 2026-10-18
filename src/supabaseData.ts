@@ -172,6 +172,15 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
   if (memberError) throw memberError;
   const permissionByDeck = new Map((memberRows ?? []).map((r: any) => [String(r.deck_id), String(r.permission || "view") as SharePermission]));
   if (permissionByDeck.size === 0) return [];
+  const { data: shareRows, error: shareRowsError } = await supabase.from("board_shares").select("deck_id,owner_id").in("deck_id", [...permissionByDeck.keys()]);
+  if (shareRowsError) console.warn("Could not load share owner metadata; continuing with shared board access.", shareRowsError);
+  const ownerByDeck = new Map((shareRows ?? []).map((r: any) => [String(r.deck_id), String(r.owner_id || "")]));
+  const ownerIds = [...new Set([...ownerByDeck.values()].filter(Boolean))];
+  const { data: ownerProfiles, error: ownerProfilesError } = ownerIds.length
+    ? await supabase.from("profiles").select("id,plan,premium_until").in("id", ownerIds)
+    : { data: [], error: null as any };
+  if (ownerProfilesError) console.warn("Could not load share owner plan; continuing with shared board access.", ownerProfilesError);
+  const ownerPlanById = new Map((ownerProfiles ?? []).map((p: any) => [String(p.id), p.plan === "admin" || (p.plan === "premium" && (!p.premium_until || Date.parse(p.premium_until) > Date.now()))]));
   const { data, error } = await supabase.from("shared_slides")
     .select("id,deck_id,owner_id,data,updated_at")
     .in("deck_id", [...permissionByDeck.keys()])
@@ -182,6 +191,8 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
     const members = Array.isArray(d.sharedMembers) ? d.sharedMembers : Array.isArray(d.sharedWith) ? d.sharedWith : [];
     const owner = d.sharedOwner || { uid: row.owner_id || "", email: "", displayName: "", photoURL: "" };
     const permission = permissionByDeck.get(String(row.deck_id)) || "view" as SharePermission;
+    const ownerId = ownerByDeck.get(String(row.deck_id)) || String(row.owner_id || "");
+    const ownerPlanFree = ownerPlanById.has(ownerId) ? !ownerPlanById.get(ownerId) : false;
     return {
       ...d,
       id: `shared:${row.deck_id}:${row.id}`,
@@ -190,7 +201,8 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
       sharedMembers: members,
       sharedWith: members,
       permission,
-      readOnly: permission === "view",
+      ownerPlanFree,
+      readOnly: ownerPlanFree || permission === "view",
       updatedAt: d.updatedAt || Date.parse(row.updated_at) || Date.now(),
     } as BoardDocument;
   });

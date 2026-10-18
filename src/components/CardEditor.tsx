@@ -70,6 +70,12 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
     onChange(editor.innerHTML);
   };
 
+  const insertTable=()=>{
+    const rows=3,cols=3;
+    const table=`<table style="border-collapse:collapse;width:100%;table-layout:fixed;margin:8px 0"><tbody>${Array.from({length:rows},(_,r)=>`<tr>${Array.from({length:cols},(_,c)=>`<td style="border:1px solid #9aa3b2;padding:7px;min-width:40px;vertical-align:top">${r===0?`見出し${c+1}`:"　"}</td>`).join("")}</tr>`).join("")}</tbody></table><p><br></p>`;
+    const editor=editorRef.current;if(!editor)return;editor.focus();document.execCommand("insertHTML",false,table);onChange(editor.innerHTML);
+  };
+
   const chooseImage=async(e:React.ChangeEvent<HTMLInputElement>)=>{
     const f=e.target.files?.[0];
     e.target.value="";
@@ -189,7 +195,7 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
       <button type="button" title={tr("addImage")} onClick={()=>fileRef.current?.click()}>▧</button>
       <button type="button" className={paintMode==="paint"?"editor-active-tool":""} title={tr("paint")} onClick={onPaint}>✎</button>
       <button type="button" className={paintMode==="eraser"?"editor-active-tool":""} title={tr("eraser")} onClick={onErase}><span className="eraser-icon" aria-hidden="true" /></button>
-      <button type="button" className="child-add-button" title={tr("smallMemo")} onClick={onAddChild}>＋</button>
+      <button type="button" title={language==="ja"?"表を挿入":"Insert table"} onClick={insertTable}>▦</button>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseImage}/>
     </div>
 

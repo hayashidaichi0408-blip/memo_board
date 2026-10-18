@@ -767,3 +767,17 @@ html[data-theme="dark"] .slide-nav-menu-pop{background:#1b2230!important;border-
 html[data-theme="dark"] .slide-nav-menu-pop button{color:#e8edf5!important;}
 html[data-theme="dark"] .slide-nav-menu-pop button:hover{background:#2a3548!important;}
 @media(max-width:700px){.line-help{bottom:12px;max-width:calc(100% - 24px);font-size:11px}.line-finish-button{min-height:38px;padding:8px 20px}.memo-card-body{overscroll-behavior-y:contain}}
+
+/* Small memo formatting toolbar */
+.child-toolbar{display:flex;align-items:center;gap:4px;padding:4px 0 7px;border-bottom:1px solid #e1e4e8;margin-bottom:6px}
+.child-toolbar button,.child-toolbar label{position:relative;display:grid;place-items:center;min-width:30px;height:29px;padding:0 7px;border:1px solid #dce1e8;border-radius:7px;background:#fff;color:#424954;font-size:12px;cursor:pointer}
+.child-toolbar label input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.child-rich{overflow-wrap:anywhere;white-space:normal;min-width:0}
+.child-rich table,.rich-editor table{border-collapse:collapse;max-width:100%;width:100%;table-layout:fixed}
+.child-rich td,.child-rich th,.rich-editor td,.rich-editor th{border:1px solid #9aa3b2;padding:6px;vertical-align:top;overflow-wrap:anywhere}
+.rich-editor{overflow-y:auto;overflow-x:hidden;min-width:0;white-space:normal;overflow-wrap:anywhere}
+html[data-theme="dark"] .child-toolbar button,html[data-theme="dark"] .child-toolbar label{background:#202838;color:#e8edf5;border-color:#3a465b}
+html[data-theme="dark"] .child-toolbar{border-bottom-color:#343d4e}
+@media(min-width:681px){.board-area.desktop-sidebar-collapsed .board-sidebar-shell{display:none!important}.desktop-sidebar-toggle{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:520;width:22px;height:52px;border:1px solid #d9deea;border-left:0;border-radius:0 9px 9px 0;background:#f7f8fc;color:#374151;cursor:pointer;box-shadow:2px 2px 10px rgba(0,0,0,.08)}.board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle{left:var(--sidebar-width,260px);display:none}.board-area.desktop-sidebar-collapsed .desktop-sidebar-toggle{display:block}html[data-theme="dark"] .desktop-sidebar-toggle{background:#202a3b;color:#e8edf5;border-color:#3a465b}}
+@media(max-width:680px){.desktop-sidebar-toggle{display:none!important}}
+@media(min-width:681px){.board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle{display:block;left:260px;background:transparent;border-color:transparent;box-shadow:none;color:#758096}.board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle:hover{background:#eef1f7;border-color:#d9deea}html[data-theme="dark"] .board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle:hover{background:#202a3b;border-color:#3a465b}}

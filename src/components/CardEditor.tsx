@@ -71,7 +71,10 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
   };
 
   const insertTable=()=>{
-    const rows=3,cols=3;
+    const rowInput=window.prompt(language==="ja"?"表の行数（1〜12）":"Number of rows (1–12)","3");if(rowInput===null)return;
+    const colInput=window.prompt(language==="ja"?"表の列数（1〜10）":"Number of columns (1–10)","3");if(colInput===null)return;
+    const rows=Math.max(1,Math.min(12,Number(rowInput)||3));
+    const cols=Math.max(1,Math.min(10,Number(colInput)||3));
     const table=`<table style="border-collapse:collapse;width:100%;table-layout:fixed;margin:8px 0"><tbody>${Array.from({length:rows},(_,r)=>`<tr>${Array.from({length:cols},(_,c)=>`<td style="border:1px solid #9aa3b2;padding:7px;min-width:40px;vertical-align:top">${r===0?`見出し${c+1}`:"　"}</td>`).join("")}</tr>`).join("")}</tbody></table><p><br></p>`;
     const editor=editorRef.current;if(!editor)return;editor.focus();document.execCommand("insertHTML",false,table);onChange(editor.innerHTML);
   };

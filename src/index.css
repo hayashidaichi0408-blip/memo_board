@@ -781,3 +781,13 @@ html[data-theme="dark"] .child-toolbar{border-bottom-color:#343d4e}
 @media(min-width:681px){.board-area.desktop-sidebar-collapsed .board-sidebar-shell{display:none!important}.desktop-sidebar-toggle{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:520;width:22px;height:52px;border:1px solid #d9deea;border-left:0;border-radius:0 9px 9px 0;background:#f7f8fc;color:#374151;cursor:pointer;box-shadow:2px 2px 10px rgba(0,0,0,.08)}.board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle{left:var(--sidebar-width,260px);display:none}.board-area.desktop-sidebar-collapsed .desktop-sidebar-toggle{display:block}html[data-theme="dark"] .desktop-sidebar-toggle{background:#202a3b;color:#e8edf5;border-color:#3a465b}}
 @media(max-width:680px){.desktop-sidebar-toggle{display:none!important}}
 @media(min-width:681px){.board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle{display:block;left:260px;background:transparent;border-color:transparent;box-shadow:none;color:#758096}.board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle:hover{background:#eef1f7;border-color:#d9deea}html[data-theme="dark"] .board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle:hover{background:#202a3b;border-color:#3a465b}}
+
+/* Final interaction fixes: keep editor text width tied to card width, while its height scrolls independently. */
+.memo-card-body{min-width:0;overflow:hidden;}
+.memo-card-body>.card-editor{width:100%;min-width:0;max-width:100%;box-sizing:border-box;}
+.rich-editor-wrap{width:100%;min-width:0;max-width:100%;box-sizing:border-box;}
+.rich-editor{width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-y:auto;overflow-x:auto;white-space:normal;overflow-wrap:anywhere;}
+.child-body{min-width:0;overflow-x:hidden;}
+.child-rich{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap;outline:none;}
+.child-rich ul,.child-rich ol{padding-left:24px;}
+@media(min-width:681px){.board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle{left:var(--sidebar-width,260px)!important;}}

@@ -791,3 +791,35 @@ html[data-theme="dark"] .child-toolbar{border-bottom-color:#343d4e}
 .child-rich{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap;outline:none;}
 .child-rich ul,.child-rich ol{padding-left:24px;}
 @media(min-width:681px){.board-area:not(.desktop-sidebar-collapsed) .desktop-sidebar-toggle{left:var(--sidebar-width,260px)!important;}}
+
+/* Desktop sidebar toggle: keep it visible at the edge in both states. */
+@media (min-width: 681px) {
+  .board-area > .desktop-sidebar-toggle {
+    display: grid !important; place-items: center;
+    position: absolute; top: 50%; transform: translateY(-50%);
+    left: var(--sidebar-width, 260px); z-index: 99999;
+    width: 26px; height: 54px; padding: 0;
+    border: 1px solid #cbd2de; border-left: 0;
+    border-radius: 0 10px 10px 0;
+    background: #f7f8fc; color: #374151;
+    box-shadow: 2px 2px 10px rgba(0,0,0,.13);
+    font-size: 22px; line-height: 1; cursor: pointer;
+  }
+  .board-area.desktop-sidebar-collapsed > .desktop-sidebar-toggle { left: 0 !important; }
+  html[data-theme="dark"] .board-area > .desktop-sidebar-toggle {
+    background: #202a3b; color: #e8edf5; border-color: #3a465b;
+  }
+}
+@media (max-width: 680px) { .board-area > .desktop-sidebar-toggle { display: none !important; } }
+
+/* Card height is independent of text length; the editor scrolls inside the card. */
+.memo-card-body { min-height: 0 !important; height: calc(100% - 66px) !important; overflow: hidden !important; }
+.memo-card-body > .card-editor { min-height: 0 !important; height: 100%; flex: 1 1 0; overflow: hidden; }
+.card-editor .rich-editor-wrap { min-height: 0 !important; height: 0; flex: 1 1 0; overflow: hidden; }
+.card-editor .rich-editor { min-height: 0 !important; height: 100% !important; max-height: 100%; overflow-y: scroll !important; overflow-x: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; white-space: normal; overflow-wrap: anywhere; }
+.card-editor .rich-editor::-webkit-scrollbar { width: 10px; }
+.card-editor .rich-editor::-webkit-scrollbar-track { background: rgba(120,130,145,.12); border-radius: 999px; margin: 5px 1px; }
+.card-editor .rich-editor::-webkit-scrollbar-thumb { background: rgba(100,110,125,.58); border: 2px solid transparent; background-clip: padding-box; border-radius: 999px; min-height: 28px; }
+.card-editor .rich-editor::-webkit-scrollbar-thumb:hover { background: rgba(75,85,100,.8); border: 2px solid transparent; background-clip: padding-box; }
+.card-editor .rich-editor { scrollbar-width: thin; scrollbar-color: rgba(100,110,125,.65) rgba(120,130,145,.12); }
+.card-size-note { display: none !important; }

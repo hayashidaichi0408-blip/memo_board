@@ -9,7 +9,8 @@ type Props={card:MemoCardType;selected:boolean;zoom:number;tool:ToolName;paintCo
 export function MemoCard({card,selected,zoom,tool,paintColor,paintWidth,onSelect,onChange,onToggle,onDelete,onDuplicate,onAddChild,onDragStart,onResizeStart,onPaint,onMeasured,onZOrder,language}:Props){
  const tr=(k:Parameters<typeof t>[1])=>t(language,k);
  const bodyRef=useRef<HTMLDivElement>(null);const [menuOpen,setMenuOpen]=useState(false);const [drawMode,setDrawMode]=useState<null|"paint"|"eraser">(null);
- useEffect(()=>{const el=bodyRef.current;if(!el||card.collapsed)return;const measure=()=>{const editor=el.querySelector(".rich-editor") as HTMLElement|null;if(!editor)return;const overflow=Math.max(0,editor.scrollHeight-editor.clientHeight);if(overflow>4)onMeasured(card.id,card.height+overflow+12)};measure();const ro=new ResizeObserver(measure);ro.observe(el);const editor=el.querySelector(".rich-editor");if(editor)ro.observe(editor);return()=>ro.disconnect()},[card.id,card.collapsed,card.content,card.children,card.images.length,card.strokes.length,card.lineHeight,card.height,onMeasured]);
+ // Deliberately do not auto-grow the card to fit its text: resizing shorter is allowed. The editor scrolls instead.
+
  useEffect(()=>{if(!menuOpen)return;const close=()=>setMenuOpen(false);window.addEventListener("pointerdown",close);return()=>window.removeEventListener("pointerdown",close)},[menuOpen]);
  const changeChild=(id:string,patch:Partial<MemoCardType["children"][number]>)=>onChange(card.id,{children:card.children.map(c=>c.id===id?{...c,...patch}:c)});
  const toggleDraw=(mode:"paint"|"eraser")=>{setDrawMode(v=>v===mode?null:mode);onPaint(card.id)};

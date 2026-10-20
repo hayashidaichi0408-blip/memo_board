@@ -47,6 +47,21 @@ Deno.serve(async (req) => {
     }
 
     let customerId = profile?.stripe_customer_id || undefined;
+    if (customerId) {
+      try {
+        const existingCustomer = await stripe.customers.retrieve(customerId);
+        if (existingCustomer.deleted) customerId = undefined;
+      } catch (error) {
+        // A stale ID can remain in Supabase after a Stripe customer was deleted,
+        // or when the Stripe mode/API key changed. Recreate only for missing IDs.
+        const stripeError = error as { code?: string; raw?: { code?: string }; statusCode?: number };
+        if (stripeError.code === "resource_missing" || stripeError.raw?.code === "resource_missing" || stripeError.statusCode === 404) {
+          customerId = undefined;
+        } else {
+          throw error;
+        }
+      }
+    }
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: user.email || undefined,

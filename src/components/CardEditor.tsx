@@ -199,7 +199,7 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
       <button type="button" className={paintMode==="paint"?"editor-active-tool":""} title={tr("paint")} onClick={onPaint}>✎</button>
       <button type="button" className={paintMode==="eraser"?"editor-active-tool":""} title={tr("eraser")} onClick={onErase}><span className="eraser-icon" aria-hidden="true" /></button>
       <button type="button" title={language==="ja"?"表を挿入":"Insert table"} onClick={insertTable}>▦</button>
-      <button type="button" className="child-add-button" title={language==="ja"?"小メモを追加":language==="ko"?"작은 메모 추가":language==="zh"?"添加小便签":"Add small memo"} onClick={onAddChild}>＋ 小メモ</button>
+      <button type="button" className="child-add-button" title={language==="ja"?"小メモを追加":language==="ko"?"작은 메모 추가":language==="zh"?"添加小便签":"Add small memo"} onClick={onAddChild}>＋</button>
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseImage}/>
     </div>
 

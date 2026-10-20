@@ -47,21 +47,24 @@ Deno.serve(async (req) => {
     }
 
     let customerId = profile?.stripe_customer_id || undefined;
+
+    // A customer ID saved in Supabase may belong to a different Stripe mode
+    // (test/live), or the Stripe customer may have been deleted. Verify it
+    // before using it; create a replacement only when it is missing/deleted.
     if (customerId) {
       try {
         const existingCustomer = await stripe.customers.retrieve(customerId);
         if (existingCustomer.deleted) customerId = undefined;
       } catch (error) {
-        // A stale ID can remain in Supabase after a Stripe customer was deleted,
-        // or when the Stripe mode/API key changed. Recreate only for missing IDs.
-        const stripeError = error as { code?: string; raw?: { code?: string }; statusCode?: number };
-        if (stripeError.code === "resource_missing" || stripeError.raw?.code === "resource_missing" || stripeError.statusCode === 404) {
+        const stripeError = error as { code?: string; statusCode?: number };
+        if (stripeError.code === "resource_missing" || stripeError.statusCode === 404) {
           customerId = undefined;
         } else {
           throw error;
         }
       }
     }
+
     if (!customerId) {
       const customer = await stripe.customers.create({
         email: user.email || undefined,
@@ -71,9 +74,14 @@ Deno.serve(async (req) => {
       customerId = customer.id;
     }
 
-    const session = await stripe.checkout.sessions.create({
+    const admin = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
+
+    const createCheckoutSession = (customer: string) => stripe.checkout.sessions.create({
       mode: "subscription",
-      customer: customerId,
+      customer,
       line_items: [{ price: priceId, quantity: 1 }],
       success_url: successUrl,
       cancel_url: cancelUrl,
@@ -83,14 +91,38 @@ Deno.serve(async (req) => {
       allow_promotion_codes: true,
     });
 
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
-    );
-    await admin.from("profiles").update({
+    let session;
+    try {
+      session = await createCheckoutSession(customerId);
+    } catch (error) {
+      // Extra safeguard: if Stripe rejects the saved customer during Checkout,
+      // create a fresh customer and retry exactly once for resource_missing.
+      const stripeError = error as { code?: string; statusCode?: number; param?: string };
+      if (stripeError.code !== "resource_missing" || stripeError.param !== "customer") {
+        throw error;
+      }
+
+      const replacementCustomer = await stripe.customers.create({
+        email: user.email || undefined,
+        name: user.user_metadata?.full_name || undefined,
+        metadata: { user_id: user.id },
+      });
+      customerId = replacementCustomer.id;
+
+      const { error: profileUpdateError } = await admin.from("profiles").update({
+        stripe_customer_id: customerId,
+        updated_at: new Date().toISOString(),
+      }).eq("id", user.id);
+      if (profileUpdateError) throw profileUpdateError;
+
+      session = await createCheckoutSession(customerId);
+    }
+
+    const { error: profileUpdateError } = await admin.from("profiles").update({
       stripe_customer_id: customerId,
       updated_at: new Date().toISOString(),
     }).eq("id", user.id);
+    if (profileUpdateError) throw profileUpdateError;
 
     return new Response(JSON.stringify({ url: session.url }), {
       status: 200,

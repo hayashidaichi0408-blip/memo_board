@@ -119,7 +119,7 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
    // shared board in their library but it remains locked by openBoard().
    loadSharedBoards(user.uid).then(incoming=>{
      if(cancelled)return;
-     const visible = premium ? incoming : incoming.map(b=>({...b, readOnly:true}));
+     const visible = incoming;
      setSharedBoards(visible);
      try{localStorage.setItem(`memo-board-shared-cache:${user.uid}`,JSON.stringify(visible))}catch{}
    }).catch(error=>console.error("Supabase shared data load failed",error));
@@ -261,11 +261,6 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
    if(!id.startsWith("shared:")){setStore(s=>({...s,boards:s.boards.map(b=>(b.deckId||b.id)===(s.boards.find(x=>x.id===id)?.deckId||id)?{...b,lastOpenedAt:Date.now()}:b)}));}
    setHistory([]);setFuture([]);setTool("select");setFocusRequest(null);setSharedLoadError(null);
    if(id.startsWith("shared:")){
-     if(!premium){
-       window.alert(tr("premiumShare"));
-       setView(HOME);
-       return;
-     }
      const parts=id.split(":"); const deckId=parts[1]; const slideId=parts[2];
      let cached=sharedBoards.find(b=>b.id===id);
      // URL直開きでも、まず軽いプレースホルダーを表示する。Supabaseの応答を待って画面全体を止めない。

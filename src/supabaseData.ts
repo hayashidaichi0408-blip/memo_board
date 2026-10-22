@@ -192,7 +192,7 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
     const owner = d.sharedOwner || { uid: row.owner_id || "", email: "", displayName: "", photoURL: "" };
     const permission = permissionByDeck.get(String(row.deck_id)) || "view" as SharePermission;
     const ownerId = ownerByDeck.get(String(row.deck_id)) || String(row.owner_id || "");
-    const ownerPlanFree = ownerPlanById.has(ownerId) ? !ownerPlanById.get(ownerId) : true;
+    const ownerPlanFree = ownerPlanById.has(ownerId) ? !ownerPlanById.get(ownerId) : false;
     return {
       ...d,
       id: `shared:${row.deck_id}:${row.id}`,

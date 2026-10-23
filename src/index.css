@@ -836,3 +836,17 @@ html[data-theme="dark"] .shared-person-avatar-button,
 html[data-theme="dark"] .shared-tile-footer span {
   color: #e8edf5;
 }
+
+/* Dark mode: small memo surfaces and their editable content */
+html[data-theme="dark"] .child-memo{background:#182131!important;border-color:#354157!important;color:#e8edf5!important}
+html[data-theme="dark"] .child-header{background:#182131!important;color:#e8edf5!important}
+html[data-theme="dark"] .child-header:hover{background:#202a3b!important}
+html[data-theme="dark"] .child-arrow{color:#aab6c8!important}
+html[data-theme="dark"] .child-title{color:#e8edf5!important}
+html[data-theme="dark"] .child-body{background:#151d2a!important;border-top-color:#354157!important;color:#e8edf5!important}
+html[data-theme="dark"] .child-title-edit{background:transparent!important;color:#e8edf5!important}
+html[data-theme="dark"] .child-title-edit::placeholder{color:#8997ab!important}
+html[data-theme="dark"] .child-rich{background:transparent!important;color:#e8edf5!important}
+html[data-theme="dark"] .child-actions button{background:#202a39!important;color:#e8edf5!important;border-color:#3a465b!important}
+html[data-theme="dark"] .child-actions button:hover{background:#2b3548!important}
+html[data-theme="dark"] .child-body .child-image{background:#202a39}

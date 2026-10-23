@@ -850,3 +850,7 @@ html[data-theme="dark"] .child-rich{background:transparent!important;color:#e8ed
 html[data-theme="dark"] .child-actions button{background:#202a39!important;color:#e8edf5!important;border-color:#3a465b!important}
 html[data-theme="dark"] .child-actions button:hover{background:#2b3548!important}
 html[data-theme="dark"] .child-body .child-image{background:#202a39}
+
+/* Free-plan sharing explanation */
+.share-free-note{margin:10px 0;padding:10px 12px;border-radius:8px;background:var(--panel-muted,rgba(128,140,160,.12));color:var(--text-secondary,var(--text-color));font-size:13px;line-height:1.6}
+.public-share-button{width:100%;margin-top:8px}

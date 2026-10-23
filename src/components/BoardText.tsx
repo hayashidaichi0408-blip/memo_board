@@ -25,7 +25,7 @@ export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onR
   useEffect(() => {
     // Never rewrite an actively edited contenteditable element. Replacing its
     // contents is what makes the caret jump to the beginning after each key.
-    if (ref.current && !editingRef.current && lastRenderedText.current !== text.text) {
+    if (ref.current && !editingRef.current && ref.current.innerText !== text.text) {
       ref.current.innerText = text.text;
       lastRenderedText.current = text.text;
     }
@@ -54,7 +54,7 @@ export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onR
           if (tool === "move") e.stopPropagation();
         }}
         onFocus={() => { editingRef.current = true; }}
-        onBlur={() => { editingRef.current = false; }}
+        onBlur={() => { editingRef.current = false; if(ref.current){ const value=ref.current.innerText; lastRenderedText.current=value; onChange(text.id,{text:value}); } }}
         onInput={(e) => {
           const value = e.currentTarget.innerText;
           lastRenderedText.current = value;

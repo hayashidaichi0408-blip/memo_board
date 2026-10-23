@@ -29,6 +29,7 @@ type Props={
 export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,lineHeight=1.2,onLineHeightChange,paintMode,strokes,paintColor,paintWidth,onPaintStroke,onEraseStroke,onExitPaint,zoom=1,language}:Props){
   const tr=(k:Parameters<typeof t>[1])=>t(language,k);
   const editorRef=useRef<HTMLDivElement>(null);
+  const editingRef=useRef(false);
   const fileRef=useRef<HTMLInputElement>(null);
   const liveRef=useRef<Point[]>([]);
   const imageDragRef=useRef<{startX:number;startY:number;width:number;height:number;img:HTMLImageElement;corner:boolean}|null>(null);
@@ -39,7 +40,7 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
   const [,setImageTick]=useState(0);
 
   useEffect(()=>{
-    if(editorRef.current && editorRef.current.innerHTML!==html)editorRef.current.innerHTML=html;
+    if(editorRef.current && !editingRef.current && editorRef.current.innerHTML!==html)editorRef.current.innerHTML=html;
   },[html]);
 
   const command=(name:string,value?:string)=>{
@@ -173,6 +174,8 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
         suppressContentEditableWarning
         data-placeholder={language==="ja"?"ここに詳しい説明を書いてください…":language==="ko"?"여기에 자세한 설명을 입력하세요…":language==="zh"?"在这里输入详细说明…":"Write a detailed description here…"}
         onClick={e=>{const t=e.target as HTMLElement;if(t.tagName==="IMG")setSelectedImage(t as HTMLImageElement);else setSelectedImage(null)}}
+        onFocus={()=>{editingRef.current=true}}
+        onBlur={()=>{editingRef.current=false;if(editorRef.current)onChange(editorRef.current.innerHTML)}}
         onInput={()=>editorRef.current&&onChange(editorRef.current.innerHTML)}
         onDrop={async e=>{if(paintMode)return;e.preventDefault();e.stopPropagation();const f=e.dataTransfer.files?.[0];if(f?.type.startsWith("image/")){const src=await fileToDataUrl(f);onAddImage(src);insertImageWithReasonableSize(src)}}}
         onDragOver={e=>{e.preventDefault();e.stopPropagation()}}

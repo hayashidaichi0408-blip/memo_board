@@ -261,3 +261,23 @@ export async function createCheckoutSession(priceId: string) {
   if (typeof url !== "string" || !url) throw new Error("Stripe Checkout URL was not returned.");
   return url;
 }
+
+/** Create a public, read-only snapshot. Public visitors never receive edit permissions. */
+export async function createPublicBoardShare(token: string, deckId: string, deckName: string, slides: BoardDocument[]) {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!user) throw new Error("共有リンクを作成するにはログインしてください。");
+  const payload = slides.map((slide) => ({ ...slide, readOnly: true, permission: "view" as const }));
+  const { error } = await supabase.from("public_board_shares").upsert({
+    token, owner_id: user.id, deck_id: deckId, deck_name: deckName, slides: payload, updated_at: new Date().toISOString(),
+  }, { onConflict: "token" });
+  if (error) throw error;
+}
+
+/** Public RPC returns only the row matching the unguessable token. */
+export async function loadPublicBoardShare(token: string): Promise<BoardDocument[]> {
+  const { data, error } = await supabase.rpc("get_public_board_share", { p_token: token });
+  if (error) throw error;
+  const slides = Array.isArray(data) ? data : Array.isArray((data as any)?.slides) ? (data as any).slides : [];
+  return slides.filter((slide: any) => slide && typeof slide.id === "string").map((slide: BoardDocument) => ({ ...slide, readOnly: true, permission: "view" }));
+}

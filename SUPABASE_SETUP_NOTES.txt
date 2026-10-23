@@ -1,0 +1,12 @@
+Vorthink changes included in this project
+
+1) Supabase SQL
+Open supabase_public_readonly_sharing_fixed_v2.sql, copy the entire file, paste it into Supabase Dashboard > SQL Editor, and click Run with no partial selection.
+If Supabase says `syntax error at end of input` at `LINE 0`, it commonly means the editor submitted an empty query. Ensure the SQL text is actually present in the editor before running.
+
+2) Immediate cancellation endpoint
+From the project root, run: npx supabase functions deploy cancel-subscription
+The function uses the existing Supabase secrets STRIPE_SECRET_KEY and SUPABASE_SERVICE_ROLE_KEY (provided by Supabase runtime), plus SUPABASE_URL and SUPABASE_ANON_KEY. It cancels the Stripe subscription immediately and updates the user's profile to Free.
+
+3) Checkout
+The checkout screen now confirms the monthly auto-renewal and explains that cancellation is available from Account > Plan settings.

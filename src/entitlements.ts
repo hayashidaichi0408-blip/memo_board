@@ -10,6 +10,7 @@ export type Plan = "free" | "premium" | "admin";
 export type UserPlanProfile = {
   plan?: Plan;
   premiumUntil?: number | null;
+  stripeSubscriptionId?: string | null;
   grantedBy?: string;
   updatedAt?: number;
 };

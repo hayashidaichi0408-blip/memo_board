@@ -883,3 +883,63 @@ html[data-theme="dark"] .plan-settings-page{color:#edf2fb}html[data-theme="dark"
 @keyframes home-overlay-enter{from{opacity:0}to{opacity:1}}
 @keyframes home-pop-enter{from{opacity:0;transform:translateY(-7px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.home-header,.home-sidebar,.home-main>.board-library,.home-main>.shared-library-page,.home-main>.home-search-results,.tool-guide-page,.plan-settings-page,.board-tile,.modal-backdrop,.share-modal,.search-create-modal,.profile-menu,.board-menu-pop{animation:none!important;filter:none!important}.board-tile,.board-preview,.home-sidebar-button,.toolbar-button,.primary-button,.secondary,.more-tile-button,.plan-back-button,.profile-box{transition:none!important}}
+
+
+/* Vorthink share/theme consistency patch (2026-10-25) */
+/* Shared dialogs: all controls follow the active theme. */
+html[data-theme="dark"] .share-modal input,
+html[data-theme="dark"] .share-modal select,
+html[data-theme="dark"] .team-create-modal input,
+html[data-theme="dark"] .team-create-modal select,
+html[data-theme="dark"] .team-create-modal textarea,
+html[data-theme="dark"] .share-form input,
+html[data-theme="dark"] .share-form select,
+html[data-theme="dark"] .share-suggestions button,
+html[data-theme="dark"] .team-create-button,
+html[data-theme="dark"] .team-saved-row button {
+  background-color: #111722 !important; color: #f4f7fc !important; border-color: #39465b !important;
+}
+html[data-theme="dark"] .share-modal *,
+html[data-theme="dark"] .team-create-modal *,
+html[data-theme="dark"] .tool-guide-page { color: inherit; }
+html[data-theme="dark"] .share-modal label,
+html[data-theme="dark"] .share-modal p,
+html[data-theme="dark"] .share-modal h3,
+html[data-theme="dark"] .share-modal strong,
+html[data-theme="dark"] .share-modal span,
+html[data-theme="dark"] .share-modal small,
+html[data-theme="dark"] .team-create-modal label,
+html[data-theme="dark"] .team-create-modal p,
+html[data-theme="dark"] .team-create-modal h3,
+html[data-theme="dark"] .team-create-modal strong,
+html[data-theme="dark"] .team-create-modal small,
+html[data-theme="dark"] .tool-guide-page p,
+html[data-theme="dark"] .tool-guide-page h1,
+html[data-theme="dark"] .tool-guide-page h2,
+html[data-theme="dark"] .tool-guide-page h3,
+html[data-theme="dark"] .tool-guide-page span { color: #f4f7fc !important; }
+html[data-theme="dark"] .share-modal,
+html[data-theme="dark"] .share-modal-head,
+html[data-theme="dark"] .share-form,
+html[data-theme="dark"] .share-existing,
+html[data-theme="dark"] .permission-help div,
+html[data-theme="dark"] .team-create-modal,
+html[data-theme="dark"] .tool-guide-extra section,
+html[data-theme="dark"] .tool-guide-card { background: #111722 !important; border-color: #303b4e !important; }
+html[data-theme="dark"] .share-modal button, html[data-theme="dark"] .team-create-modal button { color: #f4f7fc; }
+/* Search fields: white in light mode and near-black in dark mode. */
+html[data-theme="light"] .shared-page-search,
+html[data-theme="light"] .shared-page-search input,
+html[data-theme="light"] .search-box-large,
+html[data-theme="light"] .search-box-large input { background: #fff !important; color: #20252d !important; }
+html[data-theme="dark"] .shared-page-search,
+html[data-theme="dark"] .shared-page-search input,
+html[data-theme="dark"] .search-box-large,
+html[data-theme="dark"] .search-box-large input { background: #111722 !important; color: #f4f7fc !important; border-color: #39465b !important; }
+html[data-theme="dark"] input::placeholder, html[data-theme="dark"] textarea::placeholder { color: #aab6c8 !important; }
+/* Keep header height consistent between themes. */
+.toolbar { box-sizing: border-box; height: 58px; min-height: 58px; }
+html[data-theme="dark"] .toolbar { background: #111722 !important; color: #f4f7fc !important; border-bottom-color: #303b4e !important; }
+html[data-theme="light"] .toolbar { background: #fff !important; color: #20252d !important; }
+/* Make the Free-plan lock easy to notice without obscuring board previews. */
+.shared-plan-lock { width: 36px; height: 36px; font-size: 20px; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 3px 12px rgba(0,0,0,.25); }

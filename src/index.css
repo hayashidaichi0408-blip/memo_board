@@ -943,3 +943,9 @@ html[data-theme="dark"] .toolbar { background: #111722 !important; color: #f4f7f
 html[data-theme="light"] .toolbar { background: #fff !important; color: #20252d !important; }
 /* Make the Free-plan lock easy to notice without obscuring board previews. */
 .shared-plan-lock { width: 36px; height: 36px; font-size: 20px; border: 1px solid rgba(255,255,255,.35); box-shadow: 0 3px 12px rgba(0,0,0,.25); }
+
+/* Clearly visible lock badge on read-only/free-locked board previews. */
+.board-preview-lock{position:absolute;right:12px;bottom:12px;z-index:5;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(20,25,35,.9);color:#fff;font-size:22px;line-height:1;box-shadow:0 3px 12px rgba(0,0,0,.25);pointer-events:none}
+html[data-theme="dark"] .board-preview-lock{background:#05070b;color:#fff;border:1px solid #596579}
+/* Team editor must be above the share dialog that opened it. */
+.team-create-modal{position:relative;z-index:2147483647;max-height:85vh;overflow-y:auto}

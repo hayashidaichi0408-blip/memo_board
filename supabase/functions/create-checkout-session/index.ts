@@ -30,8 +30,8 @@ Deno.serve(async (req) => {
     const priceId = body?.priceId || Deno.env.get("STRIPE_PRICE_ID");
     if (priceId !== Deno.env.get("STRIPE_PRICE_ID")) throw new Error("Invalid price ID");
 
-    const successUrl = typeof body?.successUrl === "string" ? body.successUrl : `${req.headers.get("origin") || "https://vorthink.vercel.app"}/#premium-success`;
-    const cancelUrl = typeof body?.cancelUrl === "string" ? body.cancelUrl : `${req.headers.get("origin") || "https://vorthink.vercel.app"}/#premium-cancelled`;
+    const successUrl = typeof body?.successUrl === "string" ? body.successUrl : `${req.headers.get("origin") || "https://vorthink.com"}/#premium-success`;
+    const cancelUrl = typeof body?.cancelUrl === "string" ? body.cancelUrl : `${req.headers.get("origin") || "https://vorthink.com"}/#premium-cancelled`;
 
     const { data: profile } = await supabase
       .from("profiles")

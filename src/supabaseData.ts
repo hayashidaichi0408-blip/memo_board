@@ -269,9 +269,11 @@ export async function createPublicBoardShare(token: string, deckId: string, deck
   if (userError) throw userError;
   if (!user) throw new Error("共有リンクを作成するにはログインしてください。");
   const payload = slides.map((slide) => ({ ...slide, readOnly: true, permission: "view" as const }));
-  const { error } = await supabase.from("public_board_shares").upsert({
+  // Tokens are generated freshly for each public link, so INSERT is sufficient.
+  // Avoid the on_conflict query parameter, which can fail while PostgREST's schema cache is stale.
+  const { error } = await supabase.from("public_board_shares").insert({
     token, owner_id: user.id, deck_id: deckId, deck_name: deckName, slides: payload, updated_at: new Date().toISOString(),
-  }, { onConflict: "token" });
+  });
   if (error) throw error;
 }
 

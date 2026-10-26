@@ -960,3 +960,39 @@ html[data-theme="dark"] .board-preview-lock{background:#05070b;color:#fff;border
 .team-email-status{margin:0 0 10px;padding:9px 11px;border-radius:8px;background:#edf7f0;color:#23683a;font-size:12px;overflow-wrap:anywhere}.team-email-status.error{background:#fff0f0;color:#a12a2a}.team-member-list{display:grid;gap:6px;max-height:260px;overflow:auto;margin:8px 0 12px}.team-member-row{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #e2e6ed;border-radius:10px}.team-member-avatar{width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#e9edff;color:#3445a0;font-size:13px;font-weight:800}.team-member-avatar img{width:100%;height:100%;object-fit:cover}.team-member-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}.team-member-info strong{font-size:12px;overflow-wrap:anywhere}.team-member-info small{font-size:11px;color:#7d8490;overflow-wrap:anywhere}.team-member-row button.team-member-remove{width:auto!important;margin:0!important;padding:7px 10px!important;text-align:center!important;color:#b42318!important;background:transparent!important;border-color:#f0c9c5!important}.team-manager-actions{display:flex;gap:8px;align-items:center;margin-top:14px}.team-manager-actions button{flex:1;width:auto!important;margin:0!important;text-align:center!important}.team-manager-actions .team-delete-button{color:#b42318!important;background:transparent!important;border-color:#efc9c5!important}
 html[data-theme="dark"] .team-manager-modal{background:#111824!important;color:#edf2fb!important;border-color:#344054!important}html[data-theme="dark"] .team-list-row,html[data-theme="dark"] .team-member-row,html[data-theme="dark"] .team-empty-state{background:#171e2b!important;border-color:#39465b!important;color:#edf2fb}html[data-theme="dark"] .team-list-icon,html[data-theme="dark"] .team-member-avatar{background:#27334c!important;color:#dce5ff}html[data-theme="dark"] .team-manager-heading p,html[data-theme="dark"] .team-member-info small{color:#aab6c8}html[data-theme="dark"] .team-manager-modal label input{background:#171e2b!important;color:#edf2fb!important;border-color:#39465b!important}
 @media(max-width:520px){.team-manager-modal{padding:16px!important}.team-manager-heading{flex-direction:column}.team-new-button{width:100%!important}.team-manager-actions{flex-wrap:wrap}.team-manager-actions button{min-width:calc(50% - 5px)}}
+
+/* Shared people detail: readable in both themes, with per-board share controls. */
+html[data-theme="light"] .shared-page-search,
+html[data-theme="light"] .shared-board-row,
+html[data-theme="light"] .shared-person-detail-modal,
+html[data-theme="light"] .shared-detail-list,
+html[data-theme="light"] .shared-detail-board-row {
+  background: #fff !important;
+  color: #20252d !important;
+  border-color: #dce2eb !important;
+}
+html[data-theme="light"] .shared-page-search input { color: #20252d !important; }
+html[data-theme="light"] .shared-detail-list button { color: #20252d !important; }
+html[data-theme="light"] .shared-detail-list button:hover { background: #f2f5fa !important; }
+html[data-theme="dark"] .shared-detail-board-row { background:#182131; border-color:#303c50; }
+html[data-theme="dark"] .shared-detail-board-open,
+html[data-theme="dark"] .shared-detail-board-actions select,
+html[data-theme="dark"] .shared-detail-remove { background:#202a3b; color:#edf2fb; border-color:#39465b; }
+.shared-detail-board-row { display:flex; align-items:center; gap:10px; padding:10px; border:1px solid #dce2eb; border-radius:11px; margin:8px 0; background:#fff; }
+.shared-detail-board-open { display:flex!important; align-items:center; gap:9px; flex:1; min-width:0; width:auto!important; border:0!important; border-radius:8px; background:transparent; color:#20252d; padding:8px!important; }
+.shared-detail-board-open span:last-child { overflow-wrap:anywhere; }
+.shared-detail-board-icon { flex:0 0 30px; width:30px; height:30px; display:grid; place-items:center; border-radius:8px; background:#eef2ff; color:#4659d8; }
+.shared-detail-board-actions { display:flex; align-items:center; gap:6px; }
+.shared-detail-board-actions select { max-width:130px; padding:7px 8px; border:1px solid #d9dde5; border-radius:8px; background:#fff; color:#20252d; }
+.shared-detail-board-actions .shared-detail-remove { width:auto!important; padding:7px 10px!important; margin:0!important; border:1px solid #efc9c5!important; border-radius:8px; background:#fff!important; color:#b42318!important; }
+.shared-detail-no-boards { padding:12px; color:#7b8595; font-size:13px; }
+html[data-theme="dark"] .shared-detail-board-open { color:#edf2fb; }
+html[data-theme="dark"] .shared-detail-board-icon { background:#27334c; color:#cbd5ff; }
+html[data-theme="dark"] .shared-detail-board-actions select { background:#171e2b; color:#edf2fb; border-color:#39465b; }
+html[data-theme="dark"] .shared-detail-no-boards { color:#aab6c8; }
+
+/* Keep the team creation button on its own row so the heading never gets squeezed. */
+.team-new-button-full { display:block!important; width:100%!important; margin:0 0 16px!important; min-height:42px; }
+.team-list-heading { display:block!important; margin-bottom:12px!important; }
+.team-manager-modal .team-list-heading h3 { font-size:20px; }
+.team-manager-modal .team-list-heading p { font-size:13px; }

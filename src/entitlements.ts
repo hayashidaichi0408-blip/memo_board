@@ -41,7 +41,7 @@ export function deckKey(board: BoardDocument) {
 export function ownedBoards(boards: BoardDocument[], uid: string) {
   const seen = new Set<string>();
   return boards
-    .filter((b) => !b.id.startsWith("shared:") && (!b.ownerUid || b.ownerUid === uid))
+    .filter((b) => !b.id.startsWith("shared:") && (!b.ownerUid || b.ownerUid === uid) && (!b.sharedOwner || b.sharedOwner.uid === uid))
     .sort((a, b) => (a.createdAt ?? a.updatedAt) - (b.createdAt ?? b.updatedAt))
     .filter((b) => {
       const key = deckKey(b);

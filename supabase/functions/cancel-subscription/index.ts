@@ -21,11 +21,18 @@ Deno.serve(async (req) => {
     if (profileError) throw profileError;
     if (!profile?.stripe_subscription_id) throw new Error("Stripeの契約IDが見つかりません。サポートにお問い合わせください。");
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2025-03-31.basil" });
-    // Cancel immediately, not at period end. This stops future recurring charges.
-    const subscription = await stripe.subscriptions.cancel(profile.stripe_subscription_id);
-    const { error: updateError } = await admin.from("profiles").update({ plan: "free", premium_until: null, stripe_subscription_id: null, updated_at: new Date().toISOString() }).eq("id", user.id);
+    // Stop renewal at the end of the current paid billing period.
+    const subscription = await stripe.subscriptions.update(profile.stripe_subscription_id, { cancel_at_period_end: true });
+    const premiumUntil = new Date(subscription.current_period_end * 1000).toISOString();
+    const { error: updateError } = await admin.from("profiles").update({
+      plan: "premium",
+      premium_until: premiumUntil,
+      stripe_subscription_id: subscription.id,
+      cancel_at_period_end: true,
+      updated_at: new Date().toISOString(),
+    }).eq("id", user.id);
     if (updateError) throw updateError;
-    return new Response(JSON.stringify({ ok: true, canceled: subscription.status === "canceled", message: "解約しました。プレミアム権限をフリープランに変更し、今後の定期支払いを停止しました。" }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    return new Response(JSON.stringify({ ok: true, canceled: subscription.cancel_at_period_end, premium_until: premiumUntil, message: "自動更新を停止しました。お支払い済みの期間が終了するまではプレミアム機能を利用できます。" }), { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   } catch (error) {
     const message = error instanceof Error ? error.message : "解約に失敗しました。";
     return new Response(JSON.stringify({ error: message }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });

@@ -261,7 +261,6 @@ Stripeの決済画面へ進みますか？`);
  const cancelPlan=async()=>{
    const result=await cancelPremiumSubscription();
    if(!result.ok)throw new Error(result.message);
-   setPlanProfile({plan:"free",premiumUntil:null,stripeSubscriptionId:null,updatedAt:Date.now()});
    try{const refreshed=await loadPlanProfile(user.uid);setPlanProfile(refreshed)}catch(error){console.error("Plan refresh failed",error)}
    return result;
  };

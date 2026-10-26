@@ -57,13 +57,14 @@ export async function saveOwnedBoards(ownerId: string, boards: BoardDocument[]) 
 }
 
 export async function loadPlanProfile(uid: string): Promise<UserPlanProfile | null> {
-  const { data, error } = await supabase.from("profiles").select("plan,premium_until,stripe_subscription_id,updated_at").eq("id", uid).maybeSingle();
+  const { data, error } = await supabase.from("profiles").select("plan,premium_until,stripe_subscription_id,cancel_at_period_end,updated_at").eq("id", uid).maybeSingle();
   if (error) throw error;
   if (!data) return null;
   return {
     plan: data.plan,
     premiumUntil: data.premium_until ? Date.parse(data.premium_until) : null,
     stripeSubscriptionId: data.stripe_subscription_id || null,
+    cancelAtPeriodEnd: data.cancel_at_period_end === true,
     updatedAt: data.updated_at ? Date.parse(data.updated_at) : undefined,
   };
 }
@@ -285,7 +286,7 @@ export async function loadPublicBoardShare(token: string): Promise<BoardDocument
   return slides.filter((slide: any) => slide && typeof slide.id === "string").map((slide: BoardDocument) => ({ ...slide, readOnly: true, permission: "view" }));
 }
 
-/** Immediately cancels the Stripe subscription and switches the profile to Free. */
+/** Stops renewal at the end of the already-paid billing period. */
 export async function cancelPremiumSubscription(): Promise<{ok:boolean;message:string}> {
   const { data, error } = await supabase.functions.invoke("cancel-subscription", { body: {} });
   if (error) throw error;

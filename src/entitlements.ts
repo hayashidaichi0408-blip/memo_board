@@ -2,7 +2,7 @@ import type { BoardDocument } from "./types";
 
 export const FREE_MAX_BOARDS = 3;
 export const FREE_MAX_SLIDES_PER_BOARD = 1;
-export const PREMIUM_MONTHLY_YEN = 500;
+export const PREMIUM_MONTHLY_YEN = 550;
 export const PREMIUM_ADMIN_EMAIL = "sitememo0@gmail.com";
 export const PERMANENT_PREMIUM_EMAIL = "hayashi.daichi.0408@gmial.com";
 
@@ -11,6 +11,7 @@ export type UserPlanProfile = {
   plan?: Plan;
   premiumUntil?: number | null;
   stripeSubscriptionId?: string | null;
+  cancelAtPeriodEnd?: boolean;
   grantedBy?: string;
   updatedAt?: number;
 };

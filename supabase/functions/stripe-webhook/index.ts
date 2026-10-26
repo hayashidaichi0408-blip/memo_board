@@ -26,12 +26,13 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    const updatePremium = async (userId: string, customerId: string | null, subscriptionId: string | null, premiumUntil: string | null) => {
+    const updatePremium = async (userId: string, customerId: string | null, subscriptionId: string | null, premiumUntil: string | null, cancelAtPeriodEnd = false) => {
       await admin.from("profiles").update({
         plan: "premium",
         premium_until: premiumUntil,
         stripe_customer_id: customerId,
         stripe_subscription_id: subscriptionId,
+        cancel_at_period_end: cancelAtPeriodEnd,
         updated_at: new Date().toISOString(),
       }).eq("id", userId);
     };
@@ -42,6 +43,7 @@ Deno.serve(async (req) => {
         premium_until: null,
         stripe_customer_id: customerId ?? undefined,
         stripe_subscription_id: subscriptionId ?? null,
+        cancel_at_period_end: false,
         updated_at: new Date().toISOString(),
       }).eq("id", userId);
     };
@@ -65,7 +67,7 @@ Deno.serve(async (req) => {
         const active = subscription.status === "active" || subscription.status === "trialing";
         if (active) {
           const until = new Date(subscription.current_period_end * 1000).toISOString();
-          await updatePremium(userId, typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id, subscription.id, until);
+          await updatePremium(userId, typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id, subscription.id, until, subscription.cancel_at_period_end);
         } else if (subscription.status === "canceled" || subscription.status === "unpaid" || subscription.status === "incomplete_expired") {
           await updateFree(userId, typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id, subscription.id);
         }

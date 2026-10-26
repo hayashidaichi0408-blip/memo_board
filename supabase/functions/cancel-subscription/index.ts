@@ -19,10 +19,16 @@ Deno.serve(async (req) => {
     const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const { data: profile, error: profileError } = await admin.from("profiles").select("plan,stripe_subscription_id,stripe_customer_id").eq("id", user.id).maybeSingle();
     if (profileError) throw profileError;
-    if (!profile?.stripe_subscription_id) throw new Error("Stripeの契約IDが見つかりません。サポートにお問い合わせください。");
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, { apiVersion: "2025-03-31.basil" });
+    let subscriptionId = profile?.stripe_subscription_id || null;
+    // Recover the subscription from the saved Stripe customer if the webhook did not save its ID.
+    if (!subscriptionId && profile?.stripe_customer_id) {
+      const subscriptions = await stripe.subscriptions.list({ customer: profile.stripe_customer_id, status: "active", limit: 10 });
+      subscriptionId = subscriptions.data[0]?.id || null;
+    }
+    if (!subscriptionId) throw new Error("Stripeの契約情報がアカウントに紐づいていません。お問い合わせください。");
     // Stop renewal at the end of the current paid billing period.
-    const subscription = await stripe.subscriptions.update(profile.stripe_subscription_id, { cancel_at_period_end: true });
+    const subscription = await stripe.subscriptions.update(subscriptionId, { cancel_at_period_end: true });
     const premiumUntil = new Date(subscription.current_period_end * 1000).toISOString();
     const { error: updateError } = await admin.from("profiles").update({
       plan: "premium",

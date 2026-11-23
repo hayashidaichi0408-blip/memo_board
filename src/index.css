@@ -996,3 +996,41 @@ html[data-theme="dark"] .shared-detail-no-boards { color:#aab6c8; }
 .team-list-heading { display:block!important; margin-bottom:12px!important; }
 .team-manager-modal .team-list-heading h3 { font-size:20px; }
 .team-manager-modal .team-list-heading p { font-size:13px; }
+
+
+/* Desktop alignment fixes: keep account plan content centered and shared search within its content column. */
+@media (min-width: 769px) {
+  .plan-settings-page {
+    display: block;
+    width: min(100%, 1120px);
+    max-width: 1120px;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 30px;
+    padding-right: 30px;
+    box-sizing: border-box;
+  }
+  .shared-library-page {
+    width: 100%;
+    max-width: 1280px;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    padding-left: 28px;
+    padding-right: 28px;
+    box-sizing: border-box;
+  }
+  .shared-page-head {
+    min-width: 0;
+    width: 100%;
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: flex-start;
+  }
+  .shared-page-search {
+    width: min(100%, 420px);
+    max-width: 100%;
+    margin-left: 0 !important;
+    margin-right: auto !important;
+    box-sizing: border-box;
+  }
+}

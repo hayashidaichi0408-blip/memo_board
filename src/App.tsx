@@ -8,9 +8,9 @@ import { Home } from "./components/Home";
 import { Toolbar } from "./components/Toolbar";
 import { Settings } from "./components/Settings";
 import { AuthGate, supabaseSignOut } from "./components/AuthGate";
-import { loadOwnedBoards, saveOwnedBoards, loadPlanProfile, findProfileByEmail, saveShare, updateShareMembers, removeShareMember, loadSharedBoards, loadSharedSlide, loadOwnerSharedSlideUpdates, saveSharedSlide, grantPremiumByEmail, createCheckoutSession, cancelPremiumSubscription, createPublicBoardShare, loadPublicBoardShare } from "./supabaseData";
+import { loadOwnedBoards, saveOwnedBoards, loadPlanProfile, findProfileByEmail, saveShare, updateShareMembers, removeShareMember, loadSharedBoards, loadSharedSlide, loadOwnerSharedSlideUpdates, saveSharedSlide, grantPremiumByEmail, createCheckoutSession, createPublicBoardShare, cancelPremiumSubscription } from "./supabaseData";
 import type { VorthinkUser } from "./authTypes";
-import { isPermanentAdmin, hasPremiumAccess, canCreateBoard, canCreateSlide, isOwnedBoardEditable, FREE_MAX_BOARDS, PREMIUM_MONTHLY_YEN, type UserPlanProfile } from "./entitlements";
+import { isPermanentAdmin, hasPremiumAccess, canCreateBoard, canCreateSlide, canShare, isOwnedBoardEditable, FREE_MAX_BOARDS, FREE_MAX_SLIDES_PER_BOARD, PREMIUM_MONTHLY_YEN, type UserPlanProfile } from "./entitlements";
 import "./index.css";
 const HOME="__home__";
 function clone<T>(x:T):T{return JSON.parse(JSON.stringify(x))}
@@ -75,7 +75,7 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
  const isGuest=user.uid.startsWith("guest-");
  const pendingHistory=useRef<Record<string,BoardDocument>>({}); const initial=useMemo(()=>isGuest?({activeBoardId:null,boards:[]} as AppStore):sanitizeStore(loadStore()),[isGuest]); const [store,setStore]=useState<AppStore>(initial); const cloudState=useRef<"loading"|"ready">("loading"); const [view,setView]=useState(HOME); const [premiumProposalRequest,setPremiumProposalRequest]=useState(0); const [premiumProposalOpen,setPremiumProposalOpen]=useState(false); const [history,setHistory]=useState<BoardDocument[]>([]); const [future,setFuture]=useState<BoardDocument[]>([]); const [focusRequest,setFocusRequest]=useState<{id:string;nonce:number}|null>(null); const [tool,setTool]=useState<ToolName>("select"); const [lineColor,setLineColor]=useState(()=>loadTheme()==="dark"?"#ffffff":"#20252d"); const [theme,setTheme]=useState<ThemeMode>(loadTheme()); const [language,setLanguage]=useState<Language>(loadLanguage()); const tr=(k:Parameters<typeof t>[1])=>t(language,k); const [homeBackground,setHomeBackground]=useState<BackgroundPreset>(loadHomeBackground()); const [defaultBoardBackground,setDefaultBoardBackground]=useState<{color:string;preset:BackgroundPreset}|null>(()=>{try{const raw=localStorage.getItem("vorthink-default-board-background");if(!raw)return null;const v=JSON.parse(raw);return typeof v?.color==="string"&&["plain","dots","aurora"].includes(v?.preset)?v:null}catch{return null}}); const [autoInvert,setAutoInvert]=useState<boolean>(loadAutoInvert()); const [lineWidth,setLineWidth]=useState(3); const [shortcuts,setShortcuts]=useState<ShortcutMap>(loadShortcuts()); const [settingsOpen,setSettingsOpen]=useState(false); const imageFileRef=useRef<HTMLInputElement>(null); const loadedSharedIds=useRef(new Set<string>()); const [sharedBoards,setSharedBoards]=useState<BoardDocument[]>(()=>{
    try{const raw=localStorage.getItem(`memo-board-shared-cache:${user.uid}`);if(!raw)return [];const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed.filter((b:any)=>b&&typeof b.id==="string"):[]}catch{return []}
- }); const [profileOpen,setProfileOpen]=useState(false); const [pendingSharedView,setPendingSharedView]=useState<string|null>(null); const [sharedLoadError,setSharedLoadError]=useState<string|null>(null); const [publicShareLoading,setPublicShareLoading]=useState(false); const viewRef=useRef(view); const pendingSharedViewRef=useRef<string|null>(null); useEffect(()=>{viewRef.current=view;pendingSharedViewRef.current=pendingSharedView},[view,pendingSharedView]); const safeBoards=store.boards.filter((b): b is BoardDocument=>!!b && typeof b.id==="string"); const [planProfile,setPlanProfile]=useState<UserPlanProfile|null>(null); const [planLoading,setPlanLoading]=useState(true); const premium=hasPremiumAccess(user.email,planProfile); const freeEditableBoardIds=safeBoards.filter(b=>!b.id.startsWith("shared:")&&(!b.ownerUid||b.ownerUid===user.uid)).slice().sort((a,b)=>(a.createdAt??a.updatedAt)-(b.createdAt??b.updatedAt)).filter((b,i,a)=>a.findIndex(x=>(x.deckId||x.id)===(b.deckId||b.id))===i).slice(0,FREE_MAX_BOARDS).map(b=>b.id); const entitledSafeBoards=safeBoards.map(b=>b.id.startsWith("shared:")?b:{...b,readOnly:!isOwnedBoardEditable(b,user.uid,premium,safeBoards,freeEditableBoardIds)}); const allBoards=[...entitledSafeBoards,...sharedBoards.map(b=>b.id.startsWith("shared:")?{...b,readOnly:!premium||!!b.ownerPlanFree||b.permission==="view"}:b)]; const board=allBoards.find(b=>b.id===view)||null; const editable=!!board && !board.readOnly; const isRequestedSharedView=view!==HOME && view.startsWith("shared:"); const isPublicView=view!==HOME && view.startsWith("public:");
+ }); const [profileOpen,setProfileOpen]=useState(false); const [pendingSharedView,setPendingSharedView]=useState<string|null>(null); const [sharedLoadError,setSharedLoadError]=useState<string|null>(null); const viewRef=useRef(view); const pendingSharedViewRef=useRef<string|null>(null); useEffect(()=>{viewRef.current=view;pendingSharedViewRef.current=pendingSharedView},[view,pendingSharedView]); const safeBoards=store.boards.filter((b): b is BoardDocument=>!!b && typeof b.id==="string"); const [planProfile,setPlanProfile]=useState<UserPlanProfile|null>(null); const [planLoading,setPlanLoading]=useState(true); const premium=hasPremiumAccess(user.email,planProfile); const freeEditableBoardIds=safeBoards.filter(b=>!b.id.startsWith("shared:")&&(!b.ownerUid||b.ownerUid===user.uid)).slice().sort((a,b)=>(a.createdAt??a.updatedAt)-(b.createdAt??b.updatedAt)).filter((b,i,a)=>a.findIndex(x=>(x.deckId||x.id)===(b.deckId||b.id))===i).slice(0,FREE_MAX_BOARDS).map(b=>b.id); const entitledSafeBoards=safeBoards.map(b=>b.id.startsWith("shared:")?b:{...b,readOnly:!isOwnedBoardEditable(b,user.uid,premium,safeBoards,freeEditableBoardIds)}); const allBoards=[...entitledSafeBoards,...sharedBoards]; const board=allBoards.find(b=>b.id===view)||null; const editable=!!board && !board.readOnly; const isRequestedSharedView=view!==HOME && view.startsWith("shared:");
  useEffect(()=>{document.documentElement.dataset.theme=theme;saveTheme(theme)},[theme]); useEffect(()=>{document.documentElement.dataset.homeBg=homeBackground;saveHomeBackground(homeBackground)},[homeBackground]); useEffect(()=>{if(defaultBoardBackground)localStorage.setItem("vorthink-default-board-background",JSON.stringify(defaultBoardBackground));else localStorage.removeItem("vorthink-default-board-background")},[defaultBoardBackground]); useEffect(()=>{document.documentElement.dataset.autoInvert=autoInvert?"on":"off";saveAutoInvert(autoInvert)},[autoInvert]); useEffect(()=>{document.documentElement.lang=language;saveLanguage(language)},[language]);
  useEffect(()=>{if(!autoInvert)return;setLineColor(c=>{const isDefault=c.toLowerCase()==="#20252d"||c.toLowerCase()==="#ffffff"; return isDefault?(theme==="dark"?"#ffffff":"#20252d"):c})},[theme,autoInvert]);
  useEffect(()=>{const f=(e:Event)=>{const d=(e as CustomEvent).detail as ToolName;if(d)setTool(d)};window.addEventListener("memo:tool",f);return()=>window.removeEventListener("memo:tool",f)},[]);
@@ -119,7 +119,7 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
    // shared board in their library but it remains locked by openBoard().
    loadSharedBoards(user.uid).then(incoming=>{
      if(cancelled)return;
-     const visible = incoming;
+     const visible = premium ? incoming : incoming.map(b=>({...b, readOnly:true}));
      setSharedBoards(visible);
      try{localStorage.setItem(`memo-board-shared-cache:${user.uid}`,JSON.stringify(visible))}catch{}
    }).catch(error=>console.error("Supabase shared data load failed",error));
@@ -174,7 +174,7 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
      saveOwnedBoards(user.uid,store.boards).catch(error=>console.error("Supabase save failed",error));
      const decks=new Map<string,BoardDocument[]>();
      for(const b of store.boards){const d=b.deckId||b.id;const memberSource=(Array.isArray(b.sharedMembers)&&b.sharedMembers.length?b.sharedMembers:b.sharedWith)||[];const validMembers=memberSource.filter(m=>!!m&&typeof m.uid==="string"&&m.uid.length>0&&typeof m.email==="string");if(validMembers.length){const arr=decks.get(d)||[];arr.push({...b,sharedWith:validMembers,sharedMembers:validMembers});decks.set(d,arr)}}
-     {
+     if(premium){
        for(const [deckId,slides] of decks){
          void saveShare(deckId,{uid:user.uid,email:user.email||"",displayName:user.displayName||tr("user"),photoURL:user.photoURL||""},slides).catch(error=>console.error("Supabase shared save failed",error));
        }
@@ -201,7 +201,7 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
  },[board]); const updateImages=useCallback((v:BoardImage[],h=false)=>{if(board&&editable)commit(board.id,b=>({...b,boardImages:v}),h)},[board,editable,commit]); const updateShapes=useCallback((v:BoardShape[],h=false)=>{if(board&&editable)commit(board.id,b=>({...b,boardShapes:v}),h)},[board,editable,commit]); const updateLines=useCallback((v:BoardLine[],h=false)=>{if(board&&editable)commit(board.id,b=>({...b,boardLines:v}),h)},[board,editable,commit]); const updateTexts=useCallback((v:BoardText[],h=false)=>{if(board&&editable)commit(board.id,b=>({...b,boardTexts:v}),h)},[board,editable,commit]);
  const setBoardLabels=(deckId:string,labels:string[])=>{setStore(s=>({...s,boards:s.boards.map(b=>(b.deckId||b.id)===deckId?{...b,labels:[...new Set(labels)]}:b)}))};
  const shareBoardByEmail=async(deckId:string,email:string,permission:SharePermission)=>{try{
-   if(!premium && permission!=="view")return {ok:false,message:"フリープランでは閲覧のみの共有が可能です。編集権限の付与にはプレミアムが必要です。"};
+   if(!canShare(premium))return {ok:false,message:tr("premiumShare")};
    const normalized=email.trim().toLowerCase();
    if(!normalized)return {ok:false,message:language==="en"?"Please enter an email address.":language==="ko"?"이메일 주소를 입력하세요.":language==="zh"?"请输入邮箱地址。":"メールアドレスを入力してください。"};
    const person=await findProfileByEmail(normalized);
@@ -216,9 +216,8 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
    const nextSlides=slides.map(s=>({...s,sharedWith:members,sharedMembers:members,sharedOwner:{uid:user.uid,email:user.email||"",displayName:user.displayName||tr("user"),photoURL:user.photoURL||""}}));
    await saveShare(deckId,{uid:user.uid,email:user.email||"",displayName:user.displayName||tr("user"),photoURL:user.photoURL||""},nextSlides);
    return {ok:true,message:language==="en"?`Shared with ${shared.displayName||shared.email} (${permission==="invite"?"edit + invite":permission==="edit"?"edit":"view"}).`:language==="ko"?`${shared.displayName||shared.email}님에게 ${permission==="invite"?"편집 + 초대":permission==="edit"?"편집":"보기"} 권한으로 공유했습니다.`:language==="zh"?`已与 ${shared.displayName||shared.email} 共享（${permission==="invite"?"编辑 + 邀请":permission==="edit"?"编辑":"查看"}）。`:`${shared.displayName||shared.email} に「${permission==="invite"?"編集＋招待":permission==="edit"?"編集":"閲覧"}」権限で共有しました。`};
- }catch(error){console.error("share failed",error);const detail=error instanceof Error?error.message:"";if(detail.includes("Premium plan required to look up sharing recipients")){return {ok:false,message:"現在の設定では、メールアドレス検索による共有はプレミアム限定です。フリープランでは「閲覧用URLをコピー」を使って共有してください。"};}return {ok:false,message:language==="en"?"Sharing failed. Check Supabase policies.":language==="ko"?"공유에 실패했습니다. Supabase 정책을 확인하세요.":language==="zh"?"共享失败，请检查 Supabase Policy。":"共有に失敗しました。SupabaseのPolicyを確認してください。"};}};
+ }catch(error){console.error("share failed",error);return {ok:false,message:language==="en"?"Sharing failed. Check Supabase policies.":language==="ko"?"공유에 실패했습니다. Supabase 정책을 확인하세요.":language==="zh"?"共享失败，请检查 Supabase Policy。":"共有に失敗しました。SupabaseのPolicyを確認してください。"};}};
  const changeSharePermission=async(deckId:string,uid:string,permission:SharePermission)=>{
-   if(!premium && permission!=="view"){window.alert("編集権限の付与はプレミアムプラン限定です。");return;}
    const slides=store.boards.filter(b=>(b.deckId||b.id)===deckId).sort((a,b)=>(a.slideOrder||1)-(b.slideOrder||1));
    const first=slides[0];if(!first)return;
    const current=(first.sharedMembers?.length?first.sharedMembers:first.sharedWith)||[];
@@ -245,10 +244,6 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
  const upgradeToPremium=async()=>{
    if(isGuest){await onLogin();return;}
    if(premium)return;
-   const continueToCheckout=window.confirm(`プレミアムプランは月額 ¥${PREMIUM_MONTHLY_YEN} で自動更新されます。解約は右上のアカウントボタン →「プランについて」から行えます。
-
-Stripeの決済画面へ進みますか？`);
-   if(!continueToCheckout)return;
    try{
      const url=await createCheckoutSession("price_1USFou2LLfLEYVgiAkTYIzX2");
      window.location.href=url;
@@ -258,21 +253,30 @@ Stripeの決済画面へ進みますか？`);
    }
  };
 
- const cancelPlan=async()=>{
-   const result=await cancelPremiumSubscription();
-   if(!result.ok)throw new Error(result.message);
-   try{const refreshed=await loadPlanProfile(user.uid);setPlanProfile(refreshed)}catch(error){console.error("Plan refresh failed",error)}
+ const cancelPlan = async () => {
+   const result = await cancelPremiumSubscription();
+
+   if (result.ok) {
+     const refreshedProfile = await loadPlanProfile(user.uid);
+     setPlanProfile(refreshedProfile);
+   }
+
    return result;
  };
 
  const addBoard=()=>{if(!canCreateBoard(store.boards,user.uid,premium)){setView(HOME);setPremiumProposalRequest(n=>n+1);return;} const b=createDefaultBoard();b.ownerUid=user.uid;b.createdAt=Date.now();b.name=`${tr("untitledBoard")} ${store.boards.length+1}`;b.deckName=b.name;b.slideTitle=tr("slide1");b.cards=[];setStore(s=>({...s,boards:[...s.boards,b],freeEditableBoardIds:(s.freeEditableBoardIds&&s.freeEditableBoardIds.length?s.freeEditableBoardIds:[...s.boards.filter(x=>!x.id.startsWith("shared:")&&(!x.ownerUid||x.ownerUid===user.uid)).sort((a,c)=>(a.createdAt??a.updatedAt)-(c.createdAt??c.updatedAt)).filter((x,i,a)=>a.findIndex(y=>(y.deckId||y.id)===(x.deckId||x.id))===i).slice(0,FREE_MAX_BOARDS).map(x=>x.id)]).slice(0,FREE_MAX_BOARDS)}));setView(b.id);setHistory([]);setFuture([])};
- const addSlide=(deckId:string)=>{const slides=deckSlides(store.boards,deckId);if(!canCreateSlide(slides,premium)){setPremiumProposalOpen(true);return;}const base=slides[slides.length-1];const b=base?clone(base):createDefaultBoard();b.id=makeId("board");b.ownerUid=user.uid;b.createdAt=Date.now();b.deckId=deckId;b.deckName=base?.deckName||tr("untitledBoard");b.slideOrder=(slides.at(-1)?.slideOrder||0)+1;b.slideTitle=`${tr("slide")} ${b.slideOrder}`;b.name=b.deckName;b.cards=[];b.boardImages=[];b.boardShapes=[];b.boardLines=[];b.boardTexts=[];b.boardStrokes=[];b.viewport={x:160,y:90,zoom:1};setStore(s=>({...s,boards:[...s.boards,b]}));setView(b.id);setHistory([]);setFuture([])};
+ const addSlide=(deckId:string)=>{const slides=deckSlides(store.boards,deckId);if(!canCreateSlide(slides,premium)){setView(HOME);setPremiumProposalRequest(n=>n+1);return;}const base=slides[slides.length-1];const b=base?clone(base):createDefaultBoard();b.id=makeId("board");b.ownerUid=user.uid;b.createdAt=Date.now();b.deckId=deckId;b.deckName=base?.deckName||tr("untitledBoard");b.slideOrder=(slides.at(-1)?.slideOrder||0)+1;b.slideTitle=`${tr("slide")} ${b.slideOrder}`;b.name=b.deckName;b.cards=[];b.boardImages=[];b.boardShapes=[];b.boardLines=[];b.boardTexts=[];b.boardStrokes=[];b.viewport={x:160,y:90,zoom:1};setStore(s=>({...s,boards:[...s.boards,b]}));setView(b.id);setHistory([]);setFuture([])};
  const openBoard=async(id:string,cardId?:string)=>{
-   const lockedByOwnerPlan=false;
+   const lockedByOwnerPlan=sharedBoards.some(b=>b.id===id&&b.ownerPlanFree);
    if(lockedByOwnerPlan){window.alert(language==="en"?"This board is locked because the person who shared it is on the Free plan. You cannot view or edit it.":language==="ko"?"공유한 사용자가 무료 플랜으로 변경하여 이 보드는 잠겼습니다. 열거나 편집할 수 없습니다.":language==="zh"?"由于分享者已改为免费方案，此白板已锁定，无法查看或编辑。":"共有した人がフリープランになったため、このホワイトボードはロックされています。閲覧・編集できません。");setView(HOME);return;}
    if(!id.startsWith("shared:")){setStore(s=>({...s,boards:s.boards.map(b=>(b.deckId||b.id)===(s.boards.find(x=>x.id===id)?.deckId||id)?{...b,lastOpenedAt:Date.now()}:b)}));}
    setHistory([]);setFuture([]);setTool("select");setFocusRequest(null);setSharedLoadError(null);
    if(id.startsWith("shared:")){
+     if(!premium){
+       window.alert(tr("premiumShare"));
+       setView(HOME);
+       return;
+     }
      const parts=id.split(":"); const deckId=parts[1]; const slideId=parts[2];
      let cached=sharedBoards.find(b=>b.id===id);
      // URL直開きでも、まず軽いプレースホルダーを表示する。Supabaseの応答を待って画面全体を止めない。
@@ -307,19 +311,6 @@ Stripeの決済画面へ進みますか？`);
    if(cardId)setTimeout(()=>setFocusRequest({id:cardId,nonce:Date.now()}),100);
    window.history.replaceState(null,"",`#board=${encodeURIComponent(id)}${cardId?`&card=${encodeURIComponent(cardId)}`:""}`);
  };
- // Public read-only share links can be opened without signing in.
- useEffect(()=>{
-   const hash=new URLSearchParams(location.hash.replace(/^#/,"")); const token=hash.get("public");
-   if(!token)return;
-   let cancelled=false; setPublicShareLoading(true);
-   loadPublicBoardShare(token).then(slides=>{
-     if(cancelled)return;
-     if(!slides.length){setSharedLoadError("この共有リンクは無効か、公開が停止されています。");setPublicShareLoading(false);return;}
-     const publicSlides=slides.map((b,i)=>({...b,id:`public:${token}:${b.id}`,deckId:`public:${token}`,deckName:b.deckName||b.name,slideOrder:b.slideOrder||i+1,readOnly:true,permission:"view" as SharePermission}));
-     setSharedBoards(prev=>[...prev.filter(b=>!b.id.startsWith(`public:${token}:`)),...publicSlides]); setView(publicSlides[0].id); setPublicShareLoading(false);
-   }).catch(error=>{console.error("public share load failed",error);if(!cancelled){setSharedLoadError("共有リンクを読み込めませんでした。SQL設定を確認してください。");setPublicShareLoading(false);}});
-   return()=>{cancelled=true};
- },[]);
  // 共有URLをブラウザへ直接貼り付けた場合もHomeを経由せず開く。
  useEffect(()=>{
    const hash=new URLSearchParams(location.hash.replace(/^#/,""));
@@ -335,12 +326,75 @@ Stripeの決済画面へ進みますか？`);
  const addBoardImage=async(e:React.ChangeEvent<HTMLInputElement>)=>{const f=e.target.files?.[0];e.target.value="";if(!f?.type.startsWith("image/")||!board)return;const src=await fileToDataUrl(f);const size=await readImageSize(src);updateImages([...board.boardImages,{id:makeId("image"),src,x:80-board.viewport.x/board.viewport.zoom,y:80-board.viewport.y/board.viewport.zoom,width:size.width,height:size.height}],true)};
  const toggleFavorite=(id:string)=>{if(board)updateCards(board.cards.map(c=>c.id===id?{...c,favorite:!c.favorite}:c),true)};
  const createFromSearch=(hits:SearchHit[],mode:"cards"|"slides")=>{if(!canCreateBoard(store.boards,user.uid,premium)|| (mode==="slides"&&!premium)){setView(HOME);setPremiumProposalRequest(n=>n+1);return;} hits=hits.filter(h=>h.cardId);if(!hits.length)return;const deckId=makeId("deck"),deckName=`検索結果 ${new Date().toLocaleString("ja-JP")}`;if(mode==="cards"){const b=createDefaultBoard();b.id=makeId("board");b.ownerUid=user.uid;b.createdAt=Date.now();b.deckId=deckId;b.deckName=deckName;b.name=deckName;b.slideTitle=tr("slide1");b.slideOrder=1;b.cards=hits.map((h,i)=>{const c=clone(h.board.cards.find(c=>c.id===h.cardId)!);c.id=makeId("card");c.x=70+(i%3)*400;c.y=70+Math.floor(i/3)*270;c.title=`${h.board.deckName||h.board.name} - ${h.board.slideTitle||tr("slide1")} - ${c.title}`;c.zIndex=i+1;return c});setStore(s=>({...s,boards:[...s.boards,b]}));setView(b.id)}else{const ids=[...new Set(hits.map(h=>h.board.id))];const newSlides=ids.map((oldId,i)=>{const old=clone(store.boards.find(b=>b.id===oldId)!);old.id=makeId("board");old.ownerUid=user.uid;old.createdAt=Date.now();old.deckId=deckId;old.deckName=deckName;old.name=deckName;old.slideOrder=i+1;old.slideTitle=hits.find(h=>h.board.id===oldId)?.board.slideTitle||`${tr("slide")} ${i+1}`;return old});setStore(s=>({...s,boards:[...s.boards,...newSlides]}));setView(newSlides[0].id)}setHistory([]);setFuture([])};
- if(publicShareLoading){return <div className="app-loading-screen"><div className="app-loading-card"><div className="app-loading-spinner"/><strong>共有リンクを読み込んでいます…</strong></div></div>}
- if(location.hash.includes("public=") && sharedLoadError && !board){return <div className="app-loading-screen"><div className="app-loading-card"><strong>{sharedLoadError}</strong><button className="primary-button" onClick={()=>{setSharedLoadError(null);location.reload()}}>再試行</button></div></div>}
  if(!board && isRequestedSharedView){return <div className="app-loading-screen"><div className="app-loading-card"><div className="app-loading-spinner"/><strong>{language==="en"?"Preparing shared slide…":language==="ko"?"공유 슬라이드를 준비하는 중…":language==="zh"?"正在准备共享幻灯片…":"共有スライドを準備しています…"}</strong><span>{language==="en"?"If it takes more than a few seconds, try again below.":language==="ko"?"몇 초 이상 걸리면 아래에서 다시 시도하세요.":language==="zh"?"如果超过几秒，请点击下面的重试。":"数秒以上かかる場合は下の再試行を押してください。"}</span><button className="primary-button" onClick={()=>{const h=new URLSearchParams(location.hash.replace(/^#/,""));const bid=h.get("board");if(bid)void openBoard(bid,h.get("card")||undefined)}}>{language==="en"?"Retry":language==="ko"?"다시 시도":language==="zh"?"重试":"再試行"}</button></div></div>}
- if(!board)return <Home isGuest={isGuest} onLogin={onLogin} upgradeRequest={premiumProposalRequest} boards={allBoards} currentUser={user} premium={premium} planProfile={planProfile} planLoading={planLoading} onOpen={openBoard} onCreate={addBoard} onCreateSlide={addSlide} onRename={renameBoard} onRenameDeck={renameDeck} onDelete={deleteBoard} onCreateFromSearch={createFromSearch} onSetLabels={setBoardLabels} onToggleBoardFavorite={toggleBoardFavorite} onShare={shareBoardByEmail} onLookupEmail={findProfileByEmail} onCreatePublicShare={async(deckId:string)=>{const slides=store.boards.filter(b=>(b.deckId||b.id)===deckId).sort((a,b)=>(a.slideOrder||1)-(b.slideOrder||1));if(!slides.length)throw new Error("共有するボードがありません。");const token=crypto.randomUUID().replace(/-/g,"");await createPublicBoardShare(token,deckId,slides[0].deckName||slides[0].name,slides.map(b=>({...b,readOnly:true,permission:"view"})));return `${window.location.origin}/#public=${token}`;}} onRemoveShare={removeShare} onChangeSharePermission={changeSharePermission} onUpgrade={upgradeToPremium} onCancelPlan={cancelPlan} onGrantPremium={async(email,days)=>{if(!isPermanentAdmin(user.email))return {ok:false,message:language==="en"?"Admin permission required.":language==="ko"?"관리자 권한이 필요합니다.":language==="zh"?"需要管理员权限。":"管理者権限がありません。"};const target=email.trim().toLowerCase();if(!target)return {ok:false,message:language==="en"?"Please enter an email address.":language==="ko"?"이메일 주소를 입력하세요.":language==="zh"?"请输入邮箱地址。":"メールアドレスを入力してください。"};try{const ok=await grantPremiumByEmail(target,days);if(!ok)return {ok:false,message:language==="en"?"User not found. The target account must sign in once first.":language==="ko"?"사용자를 찾을 수 없습니다. 대상 계정으로 한 번 로그인해야 합니다.":language==="zh"?"找不到该用户，请先使用目标账号登录一次。":"そのメールアドレスのユーザーが見つかりません。対象アカウントで一度ログインしてください。"};return {ok:true,message:language==="en"?`Premium granted to ${target}.`:language==="ko"?`${target}에 프리미엄 권한을 부여했습니다.`:language==="zh"?`已向 ${target} 授予 Premium 权限。`:`${target} にプレミアム権限を付与しました。`};}catch(error){return {ok:false,message:error instanceof Error?error.message:tr("noMatch")};}}} onSignOut={supabaseSignOut} theme={theme} onToggleTheme={()=>setTheme(t=>t==="dark"?"light":"dark")} language={language} onLanguageChange={setLanguage} homeBackground={homeBackground} onHomeBackgroundChange={setHomeBackground}/>;
- const slides=deckSlides(allBoards,board.deckId||board.id);
- return <div className={`app-shell ${board.readOnly?"is-readonly":""}`}>{isGuest&&<div className="guest-session-notice guest-board-notice" role="status">{language==="en"?"Your notes will not be saved after you leave this site.":language==="ko"?"사이트를 나가면 메모가 저장되지 않습니다.":language==="zh"?"离开网站后，笔记不会保存。":"サイトを離れるとメモは保存されません。"}<button type="button" onClick={()=>void onLogin()}>{language==="en"?"Log in to save":language==="ko"?"로그인하고 저장":language==="zh"?"登录以保存":"ログインして保存"}</button></div>}<Toolbar boardName={board.slideTitle||board.name} deckName={board.deckName||board.name} zoom={board.viewport.zoom} showGrid={board.showGrid} canUndo={history.length>0} canRedo={future.length>0} tool={tool} lineColor={lineColor} lineWidth={lineWidth} onBack={()=>{setView(HOME);setTool("select");window.history.replaceState(null,"",location.pathname)}} onRename={()=>renameBoard(board.id)} onRenameDeck={()=>renameDeck(board.deckId||board.id)} onAdd={addCard} onAddSlide={()=>addSlide(board.deckId||board.id)} onAddImage={()=>imageFileRef.current?.click()} onToggleGrid={()=>commit(board.id,b=>({...b,showGrid:!b.showGrid}),true)} onZoomOut={()=>updateViewport({...board.viewport,zoom:Math.max(.35,board.viewport.zoom*.9)})} onZoomIn={()=>updateViewport({...board.viewport,zoom:Math.min(4,board.viewport.zoom*1.1)})} onResetView={()=>updateViewport({x:160,y:90,zoom:1})} onUndo={undo} onRedo={redo} onTool={setTool} onLineColor={setLineColor} onLineWidth={setLineWidth} onShape={(s:ShapeKind)=>{setTool("shape");window.dispatchEvent(new CustomEvent("memo:shape",{detail:s}))}} onSettings={()=>setSettingsOpen(true)} theme={theme} language={language} onToggleTheme={()=>{const next=theme==="dark"?"light":"dark";if(!defaultBoardBackground)commit(board.id,b=>({...b,backgroundColor:next==="dark"?"#10141c":"#ffffff"}),true);setTheme(next)}} readOnly={!!board.readOnly} user={user} owner={board.sharedOwner||{uid:user.uid,email:user.email||"",displayName:user.displayName||tr("user"),photoURL:user.photoURL||""}} sharedMembers={board.sharedMembers||board.sharedWith||[]} onChangeSharePermission={async(uid,p)=>{await changeSharePermission(board.deckId||board.id,uid,p)}} onRemoveShare={async(uid)=>{await removeShare(board.deckId||board.id,uid)}}/><input ref={imageFileRef} hidden type="file" accept="image/*" onChange={addBoardImage}/><div key={board.id} className={`board-host board-bg-${defaultBoardBackground?.preset||board.backgroundPreset||"plain"}`} style={{["--board-color" as any]:(defaultBoardBackground?.color || (theme==="dark"?((!board.backgroundColor||board.backgroundColor==="#ffffff"||board.backgroundColor==="#eef1f5")?"#10141c":board.backgroundColor):(board.backgroundColor||"#ffffff")))}} data-theme={theme}><Board cards={board.cards} boardStrokes={board.boardStrokes} boardImages={board.boardImages} boardShapes={board.boardShapes??[]} boardLines={board.boardLines??[]} boardTexts={board.boardTexts??[]} viewport={board.viewport} showGrid={board.showGrid} tool={tool} lineColor={lineColor} lineWidth={lineWidth} onViewportChange={updateViewport} onCardsChange={updateCards} onBoardStrokesChange={(s,h=false)=>commit(board.id,b=>({...b,boardStrokes:s}),h)} onBoardImagesChange={updateImages} onBoardShapesChange={updateShapes} onBoardLinesChange={updateLines} onBoardTextsChange={updateTexts} onToggleFavorite={toggleFavorite} onFocusRequest={focusRequest} shortcuts={shortcuts} language={language} slides={slides} currentSlideId={board.id} onOpenSlide={openBoard} onRenameSlide={renameBoard} onAddSlide={()=>addSlide(board.deckId||board.id)} readOnly={!!board.readOnly} autoInvert={autoInvert} theme={theme}/></div>{board.readOnly&&<div className={`readonly-premium-banner ${(isRequestedSharedView||isPublicView)?"shared-permission-note":""}`}><span>{isPublicView?"外部共有リンクで閲覧中です。このページは閲覧のみ可能です。":isRequestedSharedView?(board.permission==="view"||!premium?"共有ボードは閲覧のみ可能です。":"この共有ボードは現在編集できません。"):"フリープランでは、このホワイトボードは閲覧のみ可能です。"}</span>{!isRequestedSharedView&&!isPublicView&&!premium&&<button type="button" onClick={()=>setPremiumProposalOpen(true)}>編集制限について</button>}</div>}{sharedLoadError&&board.readOnly&&<div className="shared-load-warning"><span>{sharedLoadError}</span><button onClick={()=>{setSharedLoadError(null);void openBoard(board.id)}}>{tr("reload")}</button></div>}{settingsOpen&&<Settings shortcuts={shortcuts} backgroundColor={board.backgroundColor||"#eef1f5"} backgroundPreset={board.backgroundPreset||"plain"} theme={theme} autoInvert={autoInvert} language={language} onLanguageChange={setLanguage} homeBackground={homeBackground} onHomeBackgroundChange={setHomeBackground} onThemeChange={v=>{if(!defaultBoardBackground)commit(board.id,b=>({...b,backgroundColor:v==="dark"?"#10141c":"#ffffff"}),true);setTheme(v)}} onAutoInvert={setAutoInvert} onBackgroundPresetChange={v=>commit(board.id,b=>({...b,backgroundPreset:v}),true)} onClose={()=>setSettingsOpen(false)} onSave={s=>{setShortcuts(s);saveShortcuts(s)}} onBackgroundChange={c=>commit(board.id,b=>({...b,backgroundColor:c}),true)} defaultBackground={defaultBoardBackground} onSetDefaultBackground={setDefaultBoardBackground} onClearDefaultBackground={()=>{setDefaultBoardBackground(null);commit(board.id,b=>({...b,backgroundColor:theme==="dark"?"#10141c":"#ffffff",backgroundPreset:"plain"}),true)}}/>}{premiumProposalOpen&&<div className="modal-backdrop" onPointerDown={()=>setPremiumProposalOpen(false)}><div className="search-create-modal premium-upgrade-modal" onPointerDown={e=>e.stopPropagation()}><div className="shared-lock-icon">✦</div><h3>プレミアムプランのご案内</h3><p>プレミアムに加入すると、ホワイトボードとスライドを追加でき、編集制限や共有機能の制限が解除されます。</p><div className="plan-badge premium">PREMIUM · ¥{PREMIUM_MONTHLY_YEN}/月</div><button className="primary-button" onClick={()=>void upgradeToPremium()}>プレミアムプランに加入</button><button className="secondary" onClick={()=>setPremiumProposalOpen(false)}>あとで</button></div></div>} </div>;
+ if(!board)return <Home
+  isGuest={isGuest}
+  onLogin={onLogin}
+  upgradeRequest={premiumProposalRequest}
+  boards={allBoards}
+  currentUser={user}
+  premium={premium}
+  planProfile={planProfile}
+  planLoading={planLoading}
+  onOpen={openBoard}
+  onCreate={addBoard}
+  onCreateSlide={addSlide}
+  onRename={renameBoard}
+  onRenameDeck={renameDeck}
+  onDelete={deleteBoard}
+  onCreateFromSearch={createFromSearch}
+  onSetLabels={setBoardLabels}
+  onToggleBoardFavorite={toggleBoardFavorite}
+  onShare={shareBoardByEmail}
+  onCreatePublicShare={async (deckId: string) => {
+    const slides = store.boards
+      .filter(b => (b.deckId || b.id) === deckId)
+      .sort((a, b) => (a.slideOrder || 1) - (b.slideOrder || 1));
+
+    if (!slides.length) {
+      throw new Error("共有するボードがありません。");
+    }
+
+    const token = crypto.randomUUID().replace(/-/g, "");
+
+    await createPublicBoardShare(
+      token,
+      deckId,
+      slides[0].deckName || slides[0].name,
+      slides.map(b => ({
+        ...b,
+        readOnly: true,
+        permission: "view"
+      }))
+    );
+
+    return `${window.location.origin}/#public=${token}`;
+  }}
+  onRemoveShare={removeShare}
+  onChangeSharePermission={changeSharePermission}
+  onUpgrade={upgradeToPremium}
+  onCancelPlan={cancelPlan}
+  onGrantPremium={async(email,days)=>{
+    if(!isPermanentAdmin(user.email))return {ok:false,message:language==="en"?"Admin permission required.":language==="ko"?"관리자 권한이 필요합니다.":language==="zh"?"需要管理员权限。":"管理者権限がありません。"};
+    const target=email.trim().toLowerCase();
+    if(!target)return {ok:false,message:language==="en"?"Please enter an email address.":language==="ko"?"이메일 주소를 입력하세요.":language==="zh"?"请输入邮箱地址。":"メールアドレスを入力してください。"};
+    try{
+      const ok=await grantPremiumByEmail(target,days);
+      if(!ok)return {ok:false,message:language==="en"?"User not found. The target account must sign in once first.":language==="ko"?"사용자를 찾을 수 없습니다. 대상 계정으로 한 번 로그인해야 합니다.":language==="zh"?"找不到该用户，请先使用目标账号登录一次。":"そのメールアドレスのユーザーが見つかりません。対象アカウントで一度ログインしてください。"};
+      return {ok:true,message:language==="en"?`Premium granted to ${target}.`:language==="ko"?`${target}에 프리미엄 권한을 부여했습니다.`:language==="zh"?`已向 ${target} 授予 Premium 权限。`:`${target} にプレミアム権限を付与しました。`};
+    }catch(error){
+      return {ok:false,message:error instanceof Error?error.message:tr("noMatch")};
+    }
+  }}
+  onSignOut={supabaseSignOut}
+  theme={theme}
+  onToggleTheme={()=>setTheme(t=>t==="dark"?"light":"dark")}
+  language={language}
+  onLanguageChange={setLanguage}
+  homeBackground={homeBackground}
+  onHomeBackgroundChange={setHomeBackground}
+/>; const slides=deckSlides(allBoards,board.deckId||board.id);
+ return <div className={`app-shell ${board.readOnly?"is-readonly":""}`}>{isGuest&&<div className="guest-session-notice guest-board-notice" role="status">{language==="en"?"Your notes will not be saved after you leave this site.":language==="ko"?"사이트를 나가면 메모가 저장되지 않습니다.":language==="zh"?"离开网站后，笔记不会保存。":"サイトを離れるとメモは保存されません。"}<button type="button" onClick={()=>void onLogin()}>{language==="en"?"Log in to save":language==="ko"?"로그인하고 저장":language==="zh"?"登录以保存":"ログインして保存"}</button></div>}<Toolbar boardName={board.slideTitle||board.name} deckName={board.deckName||board.name} zoom={board.viewport.zoom} showGrid={board.showGrid} canUndo={history.length>0} canRedo={future.length>0} tool={tool} lineColor={lineColor} lineWidth={lineWidth} onBack={()=>{setView(HOME);setTool("select");window.history.replaceState(null,"",location.pathname)}} onRename={()=>renameBoard(board.id)} onRenameDeck={()=>renameDeck(board.deckId||board.id)} onAdd={addCard} onAddSlide={()=>addSlide(board.deckId||board.id)} onAddImage={()=>imageFileRef.current?.click()} onToggleGrid={()=>commit(board.id,b=>({...b,showGrid:!b.showGrid}),true)} onZoomOut={()=>updateViewport({...board.viewport,zoom:Math.max(.35,board.viewport.zoom*.9)})} onZoomIn={()=>updateViewport({...board.viewport,zoom:Math.min(4,board.viewport.zoom*1.1)})} onResetView={()=>updateViewport({x:160,y:90,zoom:1})} onUndo={undo} onRedo={redo} onTool={setTool} onLineColor={setLineColor} onLineWidth={setLineWidth} onShape={(s:ShapeKind)=>{setTool("shape");window.dispatchEvent(new CustomEvent("memo:shape",{detail:s}))}} onSettings={()=>setSettingsOpen(true)} theme={theme} language={language} onToggleTheme={()=>{const next=theme==="dark"?"light":"dark";if(!defaultBoardBackground)commit(board.id,b=>({...b,backgroundColor:next==="dark"?"#10141c":"#ffffff"}),true);setTheme(next)}} readOnly={!!board.readOnly} user={user} owner={board.sharedOwner||{uid:user.uid,email:user.email||"",displayName:user.displayName||tr("user"),photoURL:user.photoURL||""}} sharedMembers={board.sharedMembers||board.sharedWith||[]} onChangeSharePermission={async(uid,p)=>{await changeSharePermission(board.deckId||board.id,uid,p)}} onRemoveShare={async(uid)=>{await removeShare(board.deckId||board.id,uid)}}/><input ref={imageFileRef} hidden type="file" accept="image/*" onChange={addBoardImage}/><div className={`board-host board-bg-${defaultBoardBackground?.preset||board.backgroundPreset||"plain"}`} style={{["--board-color" as any]:(defaultBoardBackground?.color || (theme==="dark"?((!board.backgroundColor||board.backgroundColor==="#ffffff"||board.backgroundColor==="#eef1f5")?"#10141c":board.backgroundColor):(board.backgroundColor||"#ffffff")))}} data-theme={theme}><Board cards={board.cards} boardStrokes={board.boardStrokes} boardImages={board.boardImages} boardShapes={board.boardShapes??[]} boardLines={board.boardLines??[]} boardTexts={board.boardTexts??[]} viewport={board.viewport} showGrid={board.showGrid} tool={tool} lineColor={lineColor} lineWidth={lineWidth} onViewportChange={updateViewport} onCardsChange={updateCards} onBoardStrokesChange={(s,h=false)=>commit(board.id,b=>({...b,boardStrokes:s}),h)} onBoardImagesChange={updateImages} onBoardShapesChange={updateShapes} onBoardLinesChange={updateLines} onBoardTextsChange={updateTexts} onToggleFavorite={toggleFavorite} onFocusRequest={focusRequest} shortcuts={shortcuts} language={language} slides={slides} currentSlideId={board.id} onOpenSlide={openBoard} onRenameSlide={renameBoard} onAddSlide={()=>addSlide(board.deckId||board.id)} readOnly={!!board.readOnly} autoInvert={autoInvert} theme={theme}/></div>{board.readOnly&&<div className={`readonly-premium-banner ${isRequestedSharedView?"shared-permission-note":""}`}><span>{isRequestedSharedView?(board.permission==="view"?"共有者によって閲覧のみに制限されています。":"この共有ボードは現在編集できません。"):"無料プランでは、このボードは編集できません。"}</span>{!isRequestedSharedView&&!premium&&<button type="button" onClick={()=>setPremiumProposalOpen(true)}>プレミアムプランに加入</button>}</div>}{sharedLoadError&&board.readOnly&&<div className="shared-load-warning"><span>{sharedLoadError}</span><button onClick={()=>{setSharedLoadError(null);void openBoard(board.id)}}>{tr("reload")}</button></div>}{settingsOpen&&<Settings shortcuts={shortcuts} backgroundColor={board.backgroundColor||"#eef1f5"} backgroundPreset={board.backgroundPreset||"plain"} theme={theme} autoInvert={autoInvert} language={language} onLanguageChange={setLanguage} homeBackground={homeBackground} onHomeBackgroundChange={setHomeBackground} onThemeChange={v=>{if(!defaultBoardBackground)commit(board.id,b=>({...b,backgroundColor:v==="dark"?"#10141c":"#ffffff"}),true);setTheme(v)}} onAutoInvert={setAutoInvert} onBackgroundPresetChange={v=>commit(board.id,b=>({...b,backgroundPreset:v}),true)} onClose={()=>setSettingsOpen(false)} onSave={s=>{setShortcuts(s);saveShortcuts(s)}} onBackgroundChange={c=>commit(board.id,b=>({...b,backgroundColor:c}),true)} defaultBackground={defaultBoardBackground} onSetDefaultBackground={setDefaultBoardBackground} onClearDefaultBackground={()=>{setDefaultBoardBackground(null);commit(board.id,b=>({...b,backgroundColor:theme==="dark"?"#10141c":"#ffffff",backgroundPreset:"plain"}),true)}}/>}{premiumProposalOpen&&<div className="modal-backdrop" onPointerDown={()=>setPremiumProposalOpen(false)}><div className="search-create-modal premium-upgrade-modal" onPointerDown={e=>e.stopPropagation()}><div className="shared-lock-icon">✦</div><h3>プレミアムプランのご案内</h3><p>プレミアムに加入すると、ホワイトボードとスライドを追加でき、編集制限や共有機能の制限が解除されます。</p><div className="plan-badge premium">PREMIUM · ¥{PREMIUM_MONTHLY_YEN}/月</div><button className="primary-button" onClick={()=>void upgradeToPremium()}>プレミアムプランに加入</button><button className="secondary" onClick={()=>setPremiumProposalOpen(false)}>あとで</button></div></div>} </div>;
 }
 
 export default function App(){

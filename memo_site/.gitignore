@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Generated / machine-specific files (safe to recreate)
+.DS_Store
+__MACOSX/
+.vercel/
+supabase/.temp/
+*.tsbuildinfo

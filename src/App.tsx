@@ -254,7 +254,7 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
    if(isGuest){await onLogin();return;}
    if(premium)return;
    try{
-     const url=await createCheckoutSession("price_1USFou2LLfLEYVgiAkTYIzX2");
+     const url=await createCheckoutSession();
      window.location.href=url;
    }catch(error){
      console.error("Stripe Checkout failed",error);

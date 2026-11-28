@@ -288,11 +288,11 @@ export async function saveSharedSlide(board: BoardDocument, uid: string) {
 }
 
 
-export async function createCheckoutSession(priceId: string) {
+/** The price is decided on the server (env STRIPE_PRICE_ID), so changing a price never needs a code change. */
+export async function createCheckoutSession() {
   const origin = window.location.origin;
   const { data, error } = await supabase.functions.invoke("create-checkout-session", {
     body: {
-      priceId,
       successUrl: `${origin}/#premium-success`,
       cancelUrl: `${origin}/#premium-cancelled`,
     },

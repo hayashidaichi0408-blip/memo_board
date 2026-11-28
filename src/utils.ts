@@ -69,3 +69,91 @@ export function loadLanguage(): "ja"|"en"|"ko"|"zh" {
  return detectLanguage();
 }
 export function saveLanguage(v:"ja"|"en"|"ko"|"zh"){try{localStorage.setItem("vorthink-language",v)}catch{}}
+
+/* ------------------------------------------------------------------ *
+ * HTML sanitizer for rich-text card content.
+ * Card bodies are stored as HTML and are shown to other people (shared
+ * boards / public links). Rendering them unsanitized would allow stored
+ * XSS, so every place that writes stored HTML back into the DOM goes
+ * through this allow-list sanitizer. Formatting made by the editor
+ * (bold / colour / highlight / lists / tables / images) is preserved.
+ * ------------------------------------------------------------------ */
+const SAFE_TAGS = new Set(["a","b","strong","i","em","u","s","strike","del","ins","mark","sub","sup","span","font","p","div","br","hr","ul","ol","li","blockquote","pre","code","h1","h2","h3","h4","h5","h6","table","thead","tbody","tfoot","tr","td","th","colgroup","col","caption","img"]);
+const DROP_TAGS = new Set(["script","style","iframe","object","embed","link","meta","base","form","input","button","select","textarea","svg","math","template","noscript","audio","video","source","frame","frameset","applet","title","head"]);
+const SAFE_STYLE_PROPS = new Set(["color","background","background-color","font","font-size","font-weight","font-style","font-family","text-decoration","text-decoration-line","text-align","line-height","width","height","max-width","min-width","max-height","min-height","margin","margin-top","margin-right","margin-bottom","margin-left","padding","padding-top","padding-right","padding-bottom","padding-left","border","border-top","border-right","border-bottom","border-left","border-color","border-style","border-width","border-collapse","border-radius","table-layout","vertical-align","display","white-space","list-style-type","word-break","overflow-wrap"]);
+const UNSAFE_STYLE_VALUE = /url\s*\(|expression|javascript:|@import|behavior|binding|[<>\\]/i;
+const SAFE_DATA_IMAGE = /^data:image\/(png|jpe?g|gif|webp|bmp|avif);base64,[a-z0-9+/=\s]+$/i;
+
+function cleanStyle(value: string): string {
+  const out: string[] = [];
+  for (const decl of value.split(";")) {
+    const i = decl.indexOf(":");
+    if (i < 1) continue;
+    const prop = decl.slice(0, i).trim().toLowerCase();
+    const val = decl.slice(i + 1).trim();
+    if (!SAFE_STYLE_PROPS.has(prop) || !val || val.length > 200 || UNSAFE_STYLE_VALUE.test(val)) continue;
+    out.push(`${prop}: ${val}`);
+  }
+  return out.join("; ");
+}
+
+function cleanAttributes(el: Element, tag: string) {
+  for (const attr of Array.from(el.attributes)) {
+    const name = attr.name.toLowerCase();
+    const value = attr.value;
+    let keep = false;
+    if (name === "style") {
+      const cleaned = cleanStyle(value);
+      if (cleaned) { el.setAttribute("style", cleaned); keep = true; }
+    } else if (tag === "img" && name === "src") {
+      keep = SAFE_DATA_IMAGE.test(value.trim()) || /^https:\/\//i.test(value.trim());
+    } else if (tag === "img" && (name === "alt" || name === "width" || name === "height")) {
+      keep = name === "alt" || /^\d{1,5}$/.test(value);
+    } else if (tag === "a" && name === "href") {
+      keep = /^(https?:|mailto:)/i.test(value.trim());
+    } else if ((tag === "td" || tag === "th") && (name === "colspan" || name === "rowspan")) {
+      keep = /^\d{1,3}$/.test(value);
+    } else if (tag === "font" && (name === "color" || name === "size")) {
+      keep = /^[#a-z0-9(),.% -]{1,40}$/i.test(value);
+    } else if (tag === "ol" && name === "start") {
+      keep = /^\d{1,5}$/.test(value);
+    }
+    if (!keep && el.hasAttribute(attr.name)) el.removeAttribute(attr.name);
+  }
+  if (tag === "a") { el.setAttribute("rel", "noopener noreferrer"); el.setAttribute("target", "_blank"); }
+}
+
+function cleanChildren(parent: Node) {
+  for (const child of Array.from(parent.childNodes)) {
+    if (child.nodeType === 3) continue; // text
+    if (child.nodeType !== 1) { parent.removeChild(child); continue; } // comments, PIs, etc.
+    const el = child as Element;
+    const tag = el.tagName.toLowerCase();
+    if (DROP_TAGS.has(tag)) { parent.removeChild(el); continue; }
+    if (!SAFE_TAGS.has(tag)) {
+      // Unknown wrapper: keep its (cleaned) contents, drop the element itself.
+      cleanChildren(el);
+      while (el.firstChild) parent.insertBefore(el.firstChild, el);
+      parent.removeChild(el);
+      continue;
+    }
+    cleanAttributes(el, tag);
+    cleanChildren(el);
+  }
+}
+
+export function sanitizeHtml(input: unknown): string {
+  if (typeof input !== "string" || !input) return "";
+  if (typeof DOMParser === "undefined") return input.replace(/[<>&]/g, (c) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : "&amp;"));
+  // DOMParser creates an inert document: no scripts run and no images are fetched while parsing.
+  const doc = new DOMParser().parseFromString(input, "text/html");
+  cleanChildren(doc.body);
+  return doc.body.innerHTML;
+}
+
+/** Plain text of stored HTML, computed without ever inserting it into the live DOM. */
+export function htmlToText(input: unknown): string {
+  if (typeof input !== "string" || !input) return "";
+  if (typeof DOMParser === "undefined") return input.replace(/<[^>]+>/g, " ");
+  return (new DOMParser().parseFromString(input, "text/html").body.textContent || "").trim();
+}

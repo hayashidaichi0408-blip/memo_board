@@ -1034,3 +1034,25 @@ html[data-theme="dark"] .shared-detail-no-boards { color:#aab6c8; }
     box-sizing: border-box;
   }
 }
+
+/* ===== Vorthink polish v34: lighter rendering + small motion touches (additive, no layout changes) ===== */
+/* Large backdrop blurs over the live board are expensive while panning/zooming: keep the look, cut the cost. */
+.toolbar{backdrop-filter:blur(8px)!important;-webkit-backdrop-filter:blur(8px)!important}
+.home-sidebar{backdrop-filter:blur(6px)!important;-webkit-backdrop-filter:blur(6px)!important}
+.modal-backdrop{backdrop-filter:blur(3px)!important;-webkit-backdrop-filter:blur(3px)!important}
+/* Page-enter animation without animating a blur filter (very costly on large pages). Later definition wins. */
+@keyframes home-page-enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+/* New / re-opened cards ease in softly. */
+@keyframes memo-card-in{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
+.memo-card{animation:memo-card-in .18s ease-out both}
+/* Tactile press feedback + shared tiles lift like the normal tiles. */
+.primary-button:active,.toolbar-button:active,.secondary:active,.share-primary:active,.home-sidebar-button:active{transform:scale(.97)}
+.shared-board-tile{transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .24s ease}
+.shared-board-tile:hover{transform:translateY(-3px);box-shadow:0 18px 40px rgba(41,49,84,.14)}
+/* Keyboard focus ring (zero specificity so it never overrides existing component styles). */
+:where(button,a,select,summary,[role="button"]):focus-visible{outline:2px solid var(--accent,#5b63e8);outline-offset:2px}
+::selection{background:rgba(91,99,232,.25)}
+/* Slim, unobtrusive scrollbars. */
+.home,.settings-panel,.share-modal,.board-sidebar-shell,.card-menu,.memo-card-body,.rich-editor{scrollbar-width:thin;scrollbar-color:rgba(120,128,150,.45) transparent}
+/* Respect "reduce motion" system setting everywhere. */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

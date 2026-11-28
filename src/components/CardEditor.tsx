@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Point, Stroke, Language } from "../types";
 import { t } from "../i18n";
-import { fileToDataUrl, makeId } from "../utils";
+import { fileToDataUrl, makeId, sanitizeHtml } from "../utils";
 
 function smoothPath(points:Point[]){
   if(!points.length)return "";
@@ -40,7 +40,8 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
   const [,setImageTick]=useState(0);
 
   useEffect(()=>{
-    if(editorRef.current && !editingRef.current && editorRef.current.innerHTML!==html)editorRef.current.innerHTML=html;
+    // Stored HTML may come from other people (shared boards): never write it into the DOM unsanitized.
+    if(editorRef.current && !editingRef.current && editorRef.current.innerHTML!==html)editorRef.current.innerHTML=sanitizeHtml(html);
   },[html]);
 
   const command=(name:string,value?:string)=>{

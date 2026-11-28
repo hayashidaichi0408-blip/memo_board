@@ -16,6 +16,23 @@ function boardRow(board: BoardDocument, ownerId: string) {
   };
 }
 
+// --- Save bookkeeping (keeps autosave light and prevents accidental cloud deletions) ---
+// Signature of the last successfully saved version of each board, so unchanged boards are not re-uploaded.
+const savedSignatures = new Map<string, string>();
+// Board ids this browser session has actually loaded or saved. Only these may ever be deleted from the cloud,
+// so a stale/empty local state (or a board created on another device) can never wipe other cloud boards.
+const knownBoardIds = new Map<string, Set<string>>();
+function knownSet(ownerId: string) {
+  let set = knownBoardIds.get(ownerId);
+  if (!set) { set = new Set<string>(); knownBoardIds.set(ownerId, set); }
+  return set;
+}
+// The view position alone is not worth a re-upload of the whole board (images included).
+function boardSignature(board: BoardDocument) {
+  const { viewport: _viewport, ...rest } = board;
+  return JSON.stringify(rest);
+}
+
 export async function loadOwnedBoards(ownerId: string): Promise<BoardDocument[]> {
   const { data, error } = await supabase
     .from("boards")
@@ -23,6 +40,8 @@ export async function loadOwnedBoards(ownerId: string): Promise<BoardDocument[]>
     .eq("owner_id", ownerId)
     .order("created_at", { ascending: true });
   if (error) throw error;
+  const known = knownSet(ownerId);
+  for (const row of data ?? []) known.add(String((row as any).id));
   return (data ?? []).map((row: any) => ({
     ...(row.data || {}),
     id: row.id,
@@ -38,21 +57,27 @@ export async function loadOwnedBoards(ownerId: string): Promise<BoardDocument[]>
 }
 
 export async function saveOwnedBoards(ownerId: string, boards: BoardDocument[]) {
-  if (boards.length) {
-    const { error } = await supabase.from("boards").upsert(
-      boards.map((b) => boardRow({ ...b, ownerUid: ownerId }, ownerId)),
-      { onConflict: "id" },
-    );
-    if (error) throw error;
+  const known = knownSet(ownerId);
+  const changed: Array<{ key: string; signature: string; id: string; row: ReturnType<typeof boardRow> }> = [];
+  for (const b of boards) {
+    const withOwner = { ...b, ownerUid: ownerId };
+    const signature = boardSignature(withOwner);
+    const key = `${ownerId}:${b.id}`;
+    if (savedSignatures.get(key) === signature) continue;
+    changed.push({ key, signature, id: b.id, row: boardRow(withOwner, ownerId) });
   }
-  const { data: existing, error: existingError } = await supabase
-    .from("boards").select("id").eq("owner_id", ownerId);
-  if (existingError) throw existingError;
-  const keep = new Set(boards.map((b) => b.id));
-  const removed = (existing ?? []).map((r: any) => String(r.id)).filter((id: string) => !keep.has(id));
-  for (const id of removed) {
-    const { error } = await supabase.from("boards").delete().eq("id", id).eq("owner_id", ownerId);
+  if (changed.length) {
+    const { error } = await supabase.from("boards").upsert(changed.map((c) => c.row), { onConflict: "id" });
     if (error) throw error;
+    for (const c of changed) { savedSignatures.set(c.key, c.signature); known.add(c.id); }
+  }
+  const keep = new Set(boards.map((b) => b.id));
+  const removed = [...known].filter((id) => !keep.has(id));
+  for (let i = 0; i < removed.length; i += 50) {
+    const chunk = removed.slice(i, i + 50);
+    const { error } = await supabase.from("boards").delete().in("id", chunk).eq("owner_id", ownerId);
+    if (error) throw error;
+    for (const id of chunk) { known.delete(id); savedSignatures.delete(`${ownerId}:${id}`); }
   }
 }
 
@@ -211,12 +236,26 @@ export async function loadSharedBoards(uid: string): Promise<BoardDocument[]> {
 }
 
 /** Fetch the latest shared slide copies owned by the current user. Owners use this to reflect edits made by collaborators. */
-export async function loadOwnerSharedSlideUpdates(ownerId: string, deckIds: string[]) {
+export async function loadOwnerSharedSlideUpdates(ownerId: string, deckIds: string[], knownTimes?: Record<string, number>) {
   if (!deckIds.length) return [] as Array<{ id: string; deckId: string; data: BoardDocument; updatedAt: number }>;
+  // Light check first (no slide data / images). Only slides newer than the local copy are downloaded in full.
+  const { data: metas, error: metaError } = await supabase.from("shared_slides")
+    .select("id,deck_id,updated_at")
+    .eq("owner_id", ownerId)
+    .in("deck_id", deckIds);
+  if (metaError) throw metaError;
+  const staleIds = (metas ?? [])
+    .filter((m: any) => {
+      const known = knownTimes?.[`${m.deck_id}:${m.id}`];
+      return known === undefined || (Date.parse(m.updated_at) || 0) > known;
+    })
+    .map((m: any) => String(m.id));
+  if (!staleIds.length) return [] as Array<{ id: string; deckId: string; data: BoardDocument; updatedAt: number }>;
   const { data, error } = await supabase.from("shared_slides")
     .select("id,deck_id,data,updated_at")
     .eq("owner_id", ownerId)
-    .in("deck_id", deckIds);
+    .in("deck_id", deckIds)
+    .in("id", staleIds);
   if (error) throw error;
   return (data ?? []).map((row: any) => ({
     id: String(row.id),
@@ -269,7 +308,11 @@ export async function createPublicBoardShare(token: string, deckId: string, deck
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError) throw userError;
   if (!user) throw new Error("共有リンクを作成するにはログインしてください。");
-  const payload = slides.map((slide) => ({ ...slide, readOnly: true, permission: "view" as const }));
+  // A public snapshot must never carry private data: collaborator emails/uids, the owner's identity or internal ids.
+  const payload = slides.map((slide) => {
+    const { sharedMembers: _m, sharedWith: _w, sharedOwner: _o, ownerUid: _u, ownerPlanFree: _p, ...publicSlide } = slide;
+    return { ...publicSlide, readOnly: true, permission: "view" as const };
+  });
   // Tokens are generated freshly for each public link, so INSERT is sufficient.
   // Avoid the on_conflict query parameter, which can fail while PostgREST's schema cache is stale.
   const { error } = await supabase.from("public_board_shares").insert({

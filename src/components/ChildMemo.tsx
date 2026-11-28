@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { ChildMemo as ChildMemoType, Stroke, Language } from "../types";
 import { t } from "../i18n";
-import { fileToDataUrl, makeId } from "../utils";
+import { fileToDataUrl, makeId, sanitizeHtml } from "../utils";
 
 export function ChildMemo({child,onChange,language}:{child:ChildMemoType;onChange:(patch:Partial<ChildMemoType>)=>void;language:Language}){
  const tr=(k:Parameters<typeof t>[1])=>t(language,k);
@@ -10,7 +10,7 @@ export function ChildMemo({child,onChange,language}:{child:ChildMemoType;onChang
  const editingRef=useRef(false);
  useEffect(()=>{
    const el=editorRef.current;
-   if(el&&!editingRef.current&&el.innerHTML!==child.content)el.innerHTML=child.content;
+   if(el&&!editingRef.current&&el.innerHTML!==child.content)el.innerHTML=sanitizeHtml(child.content);
  },[child.content]);
  const addImage=async(file:File)=>{if(!file.type.startsWith("image/"))return;onChange({images:[...child.images,await fileToDataUrl(file)]});};
  const draw=(e:React.PointerEvent<HTMLButtonElement>)=>{if(e.buttons!==1)return;e.preventDefault();const r=e.currentTarget.closest(".child-body")?.getBoundingClientRect();if(!r)return;const start={x:e.clientX-r.left,y:e.clientY-r.top};const points=[start];

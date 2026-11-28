@@ -73,7 +73,7 @@ function withTimeout<T>(promise:Promise<T>,ms:number):Promise<T>{
 
 function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
  const isGuest=user.uid.startsWith("guest-");
- const pendingHistory=useRef<Record<string,BoardDocument>>({}); const initial=useMemo(()=>isGuest?({activeBoardId:null,boards:[]} as AppStore):sanitizeStore(loadStore()),[isGuest]); const [store,setStore]=useState<AppStore>(initial); const cloudState=useRef<"loading"|"ready">("loading"); const [view,setView]=useState(HOME); const [premiumProposalRequest,setPremiumProposalRequest]=useState(0); const [premiumProposalOpen,setPremiumProposalOpen]=useState(false); const [history,setHistory]=useState<BoardDocument[]>([]); const [future,setFuture]=useState<BoardDocument[]>([]); const [focusRequest,setFocusRequest]=useState<{id:string;nonce:number}|null>(null); const [tool,setTool]=useState<ToolName>("select"); const [lineColor,setLineColor]=useState(()=>loadTheme()==="dark"?"#ffffff":"#20252d"); const [theme,setTheme]=useState<ThemeMode>(loadTheme()); const [language,setLanguage]=useState<Language>(loadLanguage()); const tr=(k:Parameters<typeof t>[1])=>t(language,k); const [homeBackground,setHomeBackground]=useState<BackgroundPreset>(loadHomeBackground()); const [defaultBoardBackground,setDefaultBoardBackground]=useState<{color:string;preset:BackgroundPreset}|null>(()=>{try{const raw=localStorage.getItem("vorthink-default-board-background");if(!raw)return null;const v=JSON.parse(raw);return typeof v?.color==="string"&&["plain","dots","aurora"].includes(v?.preset)?v:null}catch{return null}}); const [autoInvert,setAutoInvert]=useState<boolean>(loadAutoInvert()); const [lineWidth,setLineWidth]=useState(3); const [shortcuts,setShortcuts]=useState<ShortcutMap>(loadShortcuts()); const [settingsOpen,setSettingsOpen]=useState(false); const imageFileRef=useRef<HTMLInputElement>(null); const loadedSharedIds=useRef(new Set<string>()); const [sharedBoards,setSharedBoards]=useState<BoardDocument[]>(()=>{
+ const pendingHistory=useRef<Record<string,BoardDocument>>({}); const initial=useMemo(()=>isGuest?({activeBoardId:null,boards:[]} as AppStore):sanitizeStore(loadStore()),[isGuest]); const [store,setStore]=useState<AppStore>(initial); const cloudState=useRef<"loading"|"ready"|"error">("loading"); const [view,setView]=useState(HOME); const [premiumProposalRequest,setPremiumProposalRequest]=useState(0); const [premiumProposalOpen,setPremiumProposalOpen]=useState(false); const [history,setHistory]=useState<BoardDocument[]>([]); const [future,setFuture]=useState<BoardDocument[]>([]); const [focusRequest,setFocusRequest]=useState<{id:string;nonce:number}|null>(null); const [tool,setTool]=useState<ToolName>("select"); const [lineColor,setLineColor]=useState(()=>loadTheme()==="dark"?"#ffffff":"#20252d"); const [theme,setTheme]=useState<ThemeMode>(loadTheme()); const [language,setLanguage]=useState<Language>(loadLanguage()); const tr=(k:Parameters<typeof t>[1])=>t(language,k); const [homeBackground,setHomeBackground]=useState<BackgroundPreset>(loadHomeBackground()); const [defaultBoardBackground,setDefaultBoardBackground]=useState<{color:string;preset:BackgroundPreset}|null>(()=>{try{const raw=localStorage.getItem("vorthink-default-board-background");if(!raw)return null;const v=JSON.parse(raw);return typeof v?.color==="string"&&["plain","dots","aurora"].includes(v?.preset)?v:null}catch{return null}}); const [autoInvert,setAutoInvert]=useState<boolean>(loadAutoInvert()); const [lineWidth,setLineWidth]=useState(3); const [shortcuts,setShortcuts]=useState<ShortcutMap>(loadShortcuts()); const [settingsOpen,setSettingsOpen]=useState(false); const imageFileRef=useRef<HTMLInputElement>(null); const loadedSharedIds=useRef(new Set<string>()); const [sharedBoards,setSharedBoards]=useState<BoardDocument[]>(()=>{
    try{const raw=localStorage.getItem(`memo-board-shared-cache:${user.uid}`);if(!raw)return [];const parsed=JSON.parse(raw);return Array.isArray(parsed)?parsed.filter((b:any)=>b&&typeof b.id==="string"):[]}catch{return []}
  }); const [profileOpen,setProfileOpen]=useState(false); const [pendingSharedView,setPendingSharedView]=useState<string|null>(null); const [sharedLoadError,setSharedLoadError]=useState<string|null>(null); const viewRef=useRef(view); const pendingSharedViewRef=useRef<string|null>(null); useEffect(()=>{viewRef.current=view;pendingSharedViewRef.current=pendingSharedView},[view,pendingSharedView]); const safeBoards=store.boards.filter((b): b is BoardDocument=>!!b && typeof b.id==="string"); const [planProfile,setPlanProfile]=useState<UserPlanProfile|null>(null); const [planLoading,setPlanLoading]=useState(true); const premium=hasPremiumAccess(user.email,planProfile); const freeEditableBoardIds=safeBoards.filter(b=>!b.id.startsWith("shared:")&&(!b.ownerUid||b.ownerUid===user.uid)).slice().sort((a,b)=>(a.createdAt??a.updatedAt)-(b.createdAt??b.updatedAt)).filter((b,i,a)=>a.findIndex(x=>(x.deckId||x.id)===(b.deckId||b.id))===i).slice(0,FREE_MAX_BOARDS).map(b=>b.id); const entitledSafeBoards=safeBoards.map(b=>b.id.startsWith("shared:")?b:{...b,readOnly:!isOwnedBoardEditable(b,user.uid,premium,safeBoards,freeEditableBoardIds)}); const allBoards=[...entitledSafeBoards,...sharedBoards]; const board=allBoards.find(b=>b.id===view)||null; const editable=!!board && !board.readOnly; const isRequestedSharedView=view!==HOME && view.startsWith("shared:");
  useEffect(()=>{document.documentElement.dataset.theme=theme;saveTheme(theme)},[theme]); useEffect(()=>{document.documentElement.dataset.homeBg=homeBackground;saveHomeBackground(homeBackground)},[homeBackground]); useEffect(()=>{if(defaultBoardBackground)localStorage.setItem("vorthink-default-board-background",JSON.stringify(defaultBoardBackground));else localStorage.removeItem("vorthink-default-board-background")},[defaultBoardBackground]); useEffect(()=>{document.documentElement.dataset.autoInvert=autoInvert?"on":"off";saveAutoInvert(autoInvert)},[autoInvert]); useEffect(()=>{document.documentElement.lang=language;saveLanguage(language)},[language]);
@@ -107,7 +107,9 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
        cloudState.current="ready";
      }catch(error){
        console.error("Supabase board load failed",error);
-       if(!cancelled)cloudState.current="ready";
+       // Do NOT mark the cloud as ready after a failed load: autosave would otherwise overwrite the
+       // cloud with this device's (possibly stale/empty) local copy. Editing keeps working locally.
+       if(!cancelled)cloudState.current="error";
      }
    })();
    return()=>{cancelled=true;cloudState.current="loading"};
@@ -125,16 +127,21 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
    }).catch(error=>console.error("Supabase shared data load failed",error));
    return()=>{cancelled=true};
  },[user.uid,premium,isGuest]);
+ const storeRef = useRef(store); storeRef.current = store;
  useEffect(()=>{
    if (!premium) return;
    let cancelled = false;
    const syncOwnerSharedEdits = async () => {
-     const sharedDecks = [...new Set(store.boards
+     if (document.hidden) return; // do not poll while the tab is in the background
+     const currentBoards = storeRef.current.boards;
+     const sharedDecks = [...new Set(currentBoards
        .filter(b => !b.id.startsWith("shared:") && (!b.ownerUid || b.ownerUid === user.uid) && (b.sharedMembers?.length || b.sharedWith?.length))
        .map(b => b.deckId || b.id))];
      if (!sharedDecks.length) return;
+     const knownTimes: Record<string, number> = {};
+     for (const b of currentBoards) knownTimes[`${b.deckId || b.id}:${b.id}`] = Number(b.updatedAt || 0);
      try {
-       const remote = await loadOwnerSharedSlideUpdates(user.uid, sharedDecks);
+       const remote = await loadOwnerSharedSlideUpdates(user.uid, sharedDecks, knownTimes);
        if (cancelled || !remote.length) return;
        setStore(current => {
          let changed = false;
@@ -155,7 +162,7 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
    void syncOwnerSharedEdits();
    const timer = window.setInterval(() => { void syncOwnerSharedEdits(); }, 2500);
    return () => { cancelled = true; window.clearInterval(timer); };
- }, [premium, user.uid, store.boards]);
+ }, [premium, user.uid]);
  useEffect(()=>{
    const persistLocal=()=>{
      if(isGuest)return;
@@ -168,8 +175,9 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
  },[store,board?.id,editable,isGuest]);
  useEffect(()=>{
    if(isGuest)return;
-   saveStore({...store,activeBoardId:editable?board?.id??null:null});
-   if(cloudState.current!=="ready")return;
+   // Debounce the (large) localStorage write: it used to run on every pan/zoom/drag frame.
+   const localTimer=window.setTimeout(()=>saveStore({...store,activeBoardId:editable?board?.id??null:null}),300);
+   if(cloudState.current!=="ready")return()=>window.clearTimeout(localTimer);
    const timer=window.setTimeout(()=>{
      saveOwnedBoards(user.uid,store.boards).catch(error=>console.error("Supabase save failed",error));
      const decks=new Map<string,BoardDocument[]>();
@@ -180,7 +188,7 @@ function AppInner({user,onLogin}:{user:VorthinkUser;onLogin:()=>Promise<void>}){
        }
      }
    },700);
-   return()=>window.clearTimeout(timer);
+   return()=>{window.clearTimeout(timer);window.clearTimeout(localTimer)};
  },[store,board?.id,user.uid,user.email,user.displayName,user.photoURL,editable,premium,isGuest]);
  useEffect(()=>{
    if(!premium || !board?.id.startsWith("shared:") || !editable || pendingSharedView)return;

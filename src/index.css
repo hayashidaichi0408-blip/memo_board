@@ -1056,3 +1056,14 @@ html[data-theme="dark"] .shared-detail-no-boards { color:#aab6c8; }
 .home,.settings-panel,.share-modal,.board-sidebar-shell,.card-menu,.memo-card-body,.rich-editor{scrollbar-width:thin;scrollbar-color:rgba(120,128,150,.45) transparent}
 /* Respect "reduce motion" system setting everywhere. */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
+/* ===== Public view-only link page + premium legal note ===== */
+.public-viewer{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.public-viewer .board-host{flex:1;min-height:0}
+.public-viewer-bar{display:flex;align-items:center;gap:12px;padding:10px 16px;background:var(--panel,#fff);border-bottom:1px solid var(--line,#dfe3eb);flex-wrap:wrap}
+.public-viewer-brand{font-weight:750;letter-spacing:.06em;color:var(--accent,#5b63e8)}
+.public-viewer-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.public-viewer-badge{font-size:.75rem;padding:2px 10px;border-radius:999px;border:1px solid var(--line,#dfe3eb);opacity:.8}
+.public-viewer-link{margin-left:auto;font-size:.85rem}
+.premium-legal-note{font-size:.78rem;line-height:1.6;opacity:.75;margin:10px 0 4px}
+.premium-legal-note a{color:inherit;text-decoration:underline}

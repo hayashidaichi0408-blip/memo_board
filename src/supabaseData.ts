@@ -322,6 +322,14 @@ export async function createPublicBoardShare(token: string, deckId: string, deck
 }
 
 /** Public RPC returns only the row matching the unguessable token. */
+/** Disable every public (view-only) link of one whiteboard. Already distributed URLs stop working immediately. */
+export async function revokePublicBoardShares(deckId: string) {
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!user) throw new Error("ログインしてください。");
+  const { error } = await supabase.from("public_board_shares").delete().eq("owner_id", user.id).eq("deck_id", deckId);
+  if (error) throw error;
+}
 export async function loadPublicBoardShare(token: string): Promise<BoardDocument[]> {
   const { data, error } = await supabase.rpc("get_public_board_share", { p_token: token });
   if (error) throw error;

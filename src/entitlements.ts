@@ -4,7 +4,6 @@ export const FREE_MAX_BOARDS = 3;
 export const FREE_MAX_SLIDES_PER_BOARD = 1;
 export const PREMIUM_MONTHLY_YEN = 550;
 export const PREMIUM_ADMIN_EMAIL = "sitememo0@gmail.com";
-export const PERMANENT_PREMIUM_EMAIL = "hayashi.daichi.0408@gmial.com";
 
 export type Plan = "free" | "premium" | "admin";
 export type UserPlanProfile = {
@@ -25,7 +24,7 @@ export function isPermanentAdmin(email?: string | null) {
 }
 
 export function hasPremiumAccess(email: string | null | undefined, profile?: UserPlanProfile | null) {
-  if (isPermanentAdmin(email) || normalizeEmail(email) === PERMANENT_PREMIUM_EMAIL) return true;
+  if (isPermanentAdmin(email)) return true;
   if (!profile) return false;
   if (profile.plan === "admin") return true;
   if (profile.plan !== "premium") return false;

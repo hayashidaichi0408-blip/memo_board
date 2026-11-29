@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     if (priceId !== Deno.env.get("STRIPE_PRICE_ID")) throw new Error("Invalid price ID");
 
     // Only redirect back to our own site: never trust URLs sent by the browser.
-    const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") || "https://vorthink.vercel.app")
+    const ALLOWED_ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") || "https://www.vorthink.com,https://vorthink.vercel.app")
       .split(",").map((v) => v.trim()).filter(Boolean);
     const safeUrl = (value: unknown, fallbackPath: string) => {
       const fallback = `${ALLOWED_ORIGINS[0]}/${fallbackPath}`;

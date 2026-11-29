@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vorthink.vercel.app/sitemap.xml
+Sitemap: https://www.vorthink.com/sitemap.xml

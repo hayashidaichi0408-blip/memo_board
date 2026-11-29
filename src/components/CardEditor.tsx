@@ -34,6 +34,11 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
   const liveRef=useRef<Point[]>([]);
   const imageDragRef=useRef<{startX:number;startY:number;width:number;height:number;img:HTMLImageElement;corner:boolean}|null>(null);
   const [live,setLive]=useState<Point[]>([]);
+  // The text-formatting toolbar is hidden by default; the choice is remembered on this device.
+  const [toolbarOpen,setToolbarOpenState]=useState(()=>{try{return localStorage.getItem("vorthink-editor-toolbar-v1")==="open"}catch{return false}});
+  const setToolbarOpen=(v:boolean)=>{setToolbarOpenState(v);try{localStorage.setItem("vorthink-editor-toolbar-v1",v?"open":"closed")}catch{}};
+  const toolbarLabelShow=language==="ja"?"ツールバーを表示":language==="ko"?"도구 모음 표시":language==="zh"?"显示工具栏":"Show toolbar";
+  const toolbarLabelHide=language==="ja"?"ツールバーを非表示":language==="ko"?"도구 모음 숨기기":language==="zh"?"隐藏工具栏":"Hide toolbar";
   const [fontColor,setFontColor]=useState("#252933");
   const [highlight,setHighlight]=useState("#fff1a8");
   const [selectedImage,setSelectedImage]=useState<HTMLImageElement|null>(null);
@@ -190,7 +195,7 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
 
       {rect&&selectedImage&&<div className="inline-image-corner-resize" data-corner="true" style={{left:rect.left+rect.width-9,top:rect.top+rect.height-9}} onPointerDown={startImageResize} title={language==="ja"?"画像の大きさを変更":language==="ko"?"이미지 크기 변경":language==="zh"?"调整图片大小":"Resize image"}/>}
     </div>
-    <div className="editor-toolbar">
+    {toolbarOpen&&<div className="editor-toolbar">
       <button type="button" title={language==="ja"?"太字":"Bold"} onClick={()=>command("bold")}><b>B</b></button>
       <button type="button" title={language==="ja"?"斜体":"Italic"} onClick={()=>command("italic")}><i>I</i></button>
       <button type="button" title={language==="ja"?"下線":"Underline"} onClick={()=>command("underline")}><u>U</u></button>
@@ -204,8 +209,13 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
       <button type="button" className={paintMode==="eraser"?"editor-active-tool":""} title={tr("eraser")} onClick={onErase}><span className="eraser-icon" aria-hidden="true" /></button>
       <button type="button" title={language==="ja"?"表を挿入":"Insert table"} onClick={insertTable}>▦</button>
       <button type="button" className="child-add-button" title={language==="ja"?"小メモを追加":language==="ko"?"작은 메모 추가":language==="zh"?"添加小便签":"Add small memo"} onClick={onAddChild}>＋</button>
-      <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseImage}/>
-    </div>
-
+      <button type="button" className="editor-toolbar-toggle" title={toolbarLabelHide} aria-label={toolbarLabelHide} onClick={()=>setToolbarOpen(false)}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.7 10.7 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6"/><path d="M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18c1.4 0 2.6-.3 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+      </button>
+    </div>}
+    <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseImage}/>
+    {!toolbarOpen&&<button type="button" className="editor-toolbar-show" title={toolbarLabelShow} aria-label={toolbarLabelShow} onPointerDown={e=>e.stopPropagation()} onClick={()=>setToolbarOpen(true)}>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>}
   </div>;
 }

@@ -102,6 +102,9 @@ Deno.serve(async (req) => {
       metadata: { user_id: user.id },
       subscription_data: { metadata: { user_id: user.id } },
       allow_promotion_codes: true,
+      // Stripe turns Managed Payments (Stripe = seller of record, adds its own tax line and +3.5% fee) on by default.
+      // Vorthink sells as itself, so keep it off. Tax is also left off (no automatic_tax) because the seller is tax-exempt.
+      ...({ managed_payments: { enabled: false } } as Record<string, unknown>),
     });
 
     let session;

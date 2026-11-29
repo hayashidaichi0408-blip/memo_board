@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vorthinkの使い方｜ホワイトボード型メモアプリの基本とショートカット</title>
+<meta name="description" content="Vorthinkの使い方ガイド。メモカードの置き方、線・矢印・図形でのつなぎ方、キーボードショートカット、共有の方法まで、はじめてでもわかる基本をまとめました。">
+<link rel="canonical" href="https://vorthink.vercel.app/guide.html">
+<link rel="icon" type="image/png" href="/vorthink-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Vorthink"><meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="Vorthinkの使い方｜ホワイトボード型メモアプリの基本とショートカット"><meta property="og:description" content="Vorthinkの使い方ガイド。メモカードの置き方、線・矢印・図形でのつなぎ方、キーボードショートカット、共有の方法まで、はじめてでもわかる基本をまとめました。"><meta property="og:url" content="https://vorthink.vercel.app/guide.html">
+<meta property="og:image" content="https://vorthink.vercel.app/og-image.png"><meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "HowTo", "name": "Vorthinkでホワイトボードメモを作る方法", "step": [{"@type": "HowToStep", "name": "ホワイトボードを作る", "text": "ホーム画面で新しいホワイトボードを作成します。ログインしなくても、そのまま使い始められます。"}, {"@type": "HowToStep", "name": "メモカードを置く", "text": "ボードを開いてカードを追加し、タイトルと本文を書きます。カードはドラッグで好きな場所に動かせます。"}, {"@type": "HowToStep", "name": "考えを広げる・つなぐ", "text": "関連するカードを近くに置いたり、線・矢印・図形でつないだりして、アイデアの関係を図にします。"}, {"@type": "HowToStep", "name": "見渡して整理する", "text": "ズームと移動で全体を俯瞰し、グループ分けや並べ替えをします。大事なカードはお気に入りに。"}, {"@type": "HowToStep", "name": "共有する（プレミアム）", "text": "メンバーに共有して共同編集したり、閲覧専用リンクを送ったりできます。"}]}</script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f7fb;--panel:#fff;--text:#202432;--muted:#596174;--line:#dfe3eb;--accent:#3457d5}
+@media(prefers-color-scheme:dark){:root{--bg:#11141b;--panel:#1b202a;--text:#eef1f7;--muted:#b6bfce;--line:#343c4b;--accent:#9aafff}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;line-height:1.8}main{max-width:860px;margin:0 auto;padding:clamp(20px,5vw,52px) 20px 64px}header{margin-bottom:28px}.brand{color:var(--accent);font-weight:750;letter-spacing:.04em}h1{font-size:clamp(1.65rem,4vw,2.2rem);line-height:1.35;margin:.5rem 0}.intro{color:var(--muted)}article{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,34px)}table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:top;padding:16px 12px;border-bottom:1px solid var(--line)}th{width:31%;font-weight:700}tr:last-child th,tr:last-child td{border-bottom:0}.note{margin-top:24px;padding:16px 18px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:.93rem}footer{color:var(--muted);text-align:center;font-size:.85rem;margin-top:24px}@media(max-width:600px){table,tbody,tr,th,td{display:block;width:100%}th{padding-bottom:3px;border-bottom:0}td{padding-top:2px}tr{border-bottom:1px solid var(--line)}tr:last-child{border-bottom:0}}
+
+nav.top{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-bottom:8px}nav.top a{color:var(--muted);text-decoration:none;font-size:.9rem}nav.top a:hover{color:var(--accent)}
+a{color:var(--accent)}h2{font-size:1.3rem;margin:2.2rem 0 .6rem;line-height:1.5}h3{font-size:1.05rem;margin:1.4rem 0 .3rem}
+.cta{display:inline-block;margin:10px 0 0;padding:12px 26px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-top:12px}.card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--bg)}.card h3{margin:0 0 4px}.card p{margin:0;color:var(--muted);font-size:.95rem}
+dt{font-weight:700;margin-top:1.1rem}dd{margin:.2rem 0 0;color:var(--muted)}kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-size:.88em;background:var(--bg)}
+table.plain th{width:34%}
+</style></head><body><main><nav class="top"><a class="brand" href="/">VORTHINK</a><a href="/about.html">Vorthinkとは</a><a href="/guide.html">使い方</a><a href="/">アプリを開く</a></nav><header><h1>Vorthinkの使い方<br>はじめてのホワイトボードメモ</h1><p class="intro">Vorthinkは、メモをホワイトボードに自由に配置して整理するメモアプリです。基本の流れとショートカットをまとめました。</p><a class="cta" href="/">今すぐ試す</a></header>
+<article>
+<h2>基本の使い方（5ステップ）</h2><ol><li><strong>ホワイトボードを作る</strong>：ホーム画面で新しいホワイトボードを作成します。ログインしなくても、そのまま使い始められます。</li><li><strong>メモカードを置く</strong>：ボードを開いてカードを追加し、タイトルと本文を書きます。カードはドラッグで好きな場所に動かせます。</li><li><strong>考えを広げる・つなぐ</strong>：関連するカードを近くに置いたり、線・矢印・図形でつないだりして、アイデアの関係を図にします。</li><li><strong>見渡して整理する</strong>：ズームと移動で全体を俯瞰し、グループ分けや並べ替えをします。大事なカードはお気に入りに。</li><li><strong>共有する（プレミアム）</strong>：メンバーに共有して共同編集したり、閲覧専用リンクを送ったりできます。</li></ol>
+
+<h2>ツールの種類</h2>
+<table class="plain"><tbody>
+<tr><th>選択</th><td>クリックで選択。何もない場所からドラッグすると、範囲内の複数のオブジェクトをまとめて選択できます。</td></tr>
+<tr><th>移動</th><td>キャンバスをドラッグして、表示位置を動かします。</td></tr>
+<tr><th>ペン／消しゴム</th><td>ボードに手書きで描き込み、消しゴムで消します。</td></tr>
+<tr><th>図形・文字入り図形</th><td>四角形などの図形を置きます。文字入りの図形は、枠の中に文章を書けます。</td></tr>
+<tr><th>線・矢印</th><td>クリックで始点と折れ点を指定し、Enterで確定、Escで取り消します。</td></tr>
+<tr><th>テキスト</th><td>ボードの好きな場所に文字を置きます。</td></tr>
+<tr><th>ズーム</th><td>ボードを拡大・縮小して、全体を見渡したり細部を確認したりします。</td></tr>
+</tbody></table>
+
+<h2>初期設定のキーボードショートカット</h2>
+<p>設定から自由に変更できます。</p>
+<table class="plain"><tbody>
+<tr><th><kbd>A</kbd></th><td>選択</td></tr><tr><th><kbd>V</kbd></th><td>移動</td></tr><tr><th><kbd>P</kbd></th><td>ペン</td></tr><tr><th><kbd>E</kbd></th><td>消しゴム</td></tr>
+<tr><th><kbd>S</kbd></th><td>図形</td></tr><tr><th><kbd>G</kbd></th><td>文字入り図形</td></tr><tr><th><kbd>L</kbd></th><td>線</td></tr><tr><th><kbd>R</kbd></th><td>矢印</td></tr>
+<tr><th><kbd>T</kbd></th><td>テキスト</td></tr><tr><th><kbd>Z</kbd></th><td>ズーム</td></tr><tr><th><kbd>,</kbd></th><td>設定</td></tr>
+</tbody></table>
+
+<h2>メモをうまく整理するコツ</h2>
+<ul><li>最初は整理せず、思いついたまま置く。あとから並べ替えるほうが発想が止まりません。</li>
+<li>テーマごとにカードの色を分けると、全体を見渡しやすくなります。</li>
+<li>詳しい内容は「小メモ」に入れて畳み、カード自体は見出しだけにすると、ボードがすっきりします。</li>
+<li>つながりが大事なものは、矢印で結んで関係の向きを示します。</li></ul>
+
+<h2>データの保存と共有</h2>
+<ul><li>ログインなし：ブラウザ内に保存されます（ブラウザのデータを消すと失われることがあります）。</li>
+<li>ログインあり：Googleアカウントでログインすると、クラウドに保存され、別の端末からも続きを開けます。</li>
+<li>共有（プレミアム）：メンバーを招待して共同編集したり、閲覧専用リンクで見せたりできます。リンクはいつでも無効にできます。</li></ul>
+<p>機能の概要は<a href="/about.html">Vorthinkとは</a>をご覧ください。</p>
+</article><footer><a href="/about.html">Vorthinkとは</a> ・ <a href="/guide.html">使い方</a> ・ <a href="/terms.html">利用規約</a> ・ <a href="/privacy.html">プライバシーポリシー</a> ・ <a href="/tokushoho.html">特定商取引法に基づく表記</a><br>© Vorthink</footer></main></body></html>

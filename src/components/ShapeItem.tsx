@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { BoardShape, ToolName, Language } from "../types";
-import { displayBlackWhite } from "../utils";
+import { displayBlackWhite, toStoredColor } from "../utils";
 
 type Props={shape:BoardShape;tool:ToolName;selected:boolean;onSelect:(id:string)=>void;onDragStart:(e:React.PointerEvent<Element>,id:string)=>void;onResizeStart:(e:React.PointerEvent<Element>,id:string)=>void;onChange:(id:string,p:Partial<BoardShape>)=>void;onDelete:(id:string)=>void;theme:"light"|"dark";autoInvert:boolean;language:Language};
 
@@ -65,10 +65,11 @@ export function ShapeItem({shape,tool,selected,onSelect,onDragStart,onResizeStar
    />}
    {colorMenu&&<div className="shape-color-menu" onPointerDown={e=>e.stopPropagation()}>
      <div className="shape-color-title">{hasText?(language==="ja"?"付箋の色":language==="ko"?"메모 색상":language==="zh"?"便签颜色":"Memo color"):(language==="ja"?"図形の色":language==="ko"?"도형 색상":language==="zh"?"图形颜色":"Shape color")}</div>
-     <div className="shape-color-grid">{FILL_COLORS.map(c=><button key={c} type="button" className="shape-color-swatch" style={{background:c}} title={c} onClick={()=>{onChange(shape.id,{fill:c});setColorMenu(false)}}/>)}</div>
+     <div className="shape-color-grid">{FILL_COLORS.map(c=><button key={c} type="button" className="shape-color-swatch" style={{background:c}} title={c} onClick={()=>{onChange(shape.id,{fill:toStoredColor(c,theme,autoInvert)});setColorMenu(false)}}/>)}</div>
    </div>}
    {selected&&<>
      <div className="shape-controls" onPointerDown={e=>e.stopPropagation()}>
+       {hasText&&<input className="shape-text-color" title={language==="ja"?"文字色":language==="ko"?"글자 색상":language==="zh"?"文字颜色":"Text color"} type="color" value={displayTextColor} onChange={e=>onChange(shape.id,{textColor:toStoredColor(e.target.value,theme,autoInvert)})}/>}
        {hasText&&<input className="shape-font-size" title={language==="ja"?"文字サイズ":language==="ko"?"글자 크기":language==="zh"?"文字大小":"Text size"} type="number" min="8" max="160" value={shape.textFontSize||22} onChange={e=>onChange(shape.id,{textFontSize:Number(e.target.value)||22})}/>} 
        <button type="button" title={language==="ja"?"削除":language==="ko"?"삭제":language==="zh"?"删除":"Delete"} onClick={()=>onDelete(shape.id)}>×</button>
      </div>

@@ -50,6 +50,9 @@ export function fileToDataUrl(file:File):Promise<string>{return new Promise((res
 export function readImageSize(src:string):Promise<{width:number;height:number}>{return new Promise(resolve=>{const img=new Image();img.onload=()=>{const max=360;const scale=Math.min(1,max/(img.naturalWidth||max));resolve({width:(img.naturalWidth||max)*scale,height:(img.naturalHeight||260)*scale});};img.onerror=()=>resolve({width:280,height:190});img.src=src;});}
 export function pointNearStroke(p:Point, stroke:Stroke, radius:number){for(const q of stroke.points){if(Math.hypot(p.x-q.x,p.y-q.y)<=radius)return true;}return false;}
 
+/** Colour the user picked (what they want to SEE) -> colour to store. black<->white swapping is its own inverse, so
+ *  in dark mode a picked white is stored as the dark default and shown white again by displayBlackWhite. */
+export function toStoredColor(picked:string,theme:"light"|"dark",enabled:boolean):string{ return displayBlackWhite(picked,theme,enabled); }
 export function displayBlackWhite(color:string,theme:"light"|"dark",enabled:boolean):string{
  if(!enabled || theme!=="dark") return color;
  const v=color.trim().toLowerCase().replace(/\s+/g,"");

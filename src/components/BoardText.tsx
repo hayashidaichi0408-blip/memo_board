@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { BoardText, ToolName, Language } from "../types";
 import { t } from "../i18n";
-import { displayBlackWhite } from "../utils";
+import { displayBlackWhite, toStoredColor } from "../utils";
 
 type Props = {
   text: BoardText;
@@ -68,7 +68,7 @@ export function BoardTextItem({ text, tool, selected, onSelect, onDragStart, onR
       {selected && (
         <>
           <div className="board-text-controls" onPointerDown={(e) => e.stopPropagation()}>
-            <input title={language==="ja"?"文字色":language==="ko"?"글자 색상":language==="zh"?"文字颜色":"Text color"} type="color" value={text.color} onChange={(e) => onChange(text.id, { color: e.target.value })} />
+            <input title={language==="ja"?"文字色":language==="ko"?"글자 색상":language==="zh"?"文字颜色":"Text color"} type="color" value={displayColor} onChange={(e) => onChange(text.id, { color: toStoredColor(e.target.value, theme, autoInvert) })} />
             <input title={language==="ja"?"文字サイズ":language==="ko"?"글자 크기":language==="zh"?"文字大小":"Text size"} type="number" min="8" max="160" value={text.fontSize} onChange={(e) => onChange(text.id, { fontSize: Number(e.target.value) || 16 })} />
             <button type="button" onClick={() => onChange(text.id, { bold: !text.bold })}>{text.bold ? "B" : "b"}</button>
             <button type="button" onClick={() => onDelete(text.id)}>×</button>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Board } from "./Board";
 import { loadPublicBoardShare } from "../supabaseData";
-import { loadLanguage, loadShortcuts } from "../utils";
+import { loadAutoInvert, loadLanguage, loadShortcuts } from "../utils";
 import type { BoardDocument, Viewport } from "../types";
 
 /** `#public=<token>` → the token, or null. Tokens are 32+ URL-safe characters. */
@@ -105,6 +105,7 @@ export function PublicViewer({ token }: { token: string }) {
           }}
           readOnly
           theme={theme}
+          autoInvert={loadAutoInvert()}
         />
       </div>
     </div>

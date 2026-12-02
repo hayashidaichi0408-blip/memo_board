@@ -210,12 +210,12 @@ export function CardEditor({html,onChange,onAddImage,onPaint,onErase,onAddChild,
       <button type="button" title={language==="ja"?"表を挿入":"Insert table"} onClick={insertTable}>▦</button>
       <button type="button" className="child-add-button" title={language==="ja"?"小メモを追加":language==="ko"?"작은 메모 추가":language==="zh"?"添加小便签":"Add small memo"} onClick={onAddChild}>＋</button>
       <button type="button" className="editor-toolbar-toggle" title={toolbarLabelHide} aria-label={toolbarLabelHide} onClick={()=>setToolbarOpen(false)}>
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.7 10.7 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6"/><path d="M6.6 6.6A17 17 0 0 0 2.5 12S6 18 12 18c1.4 0 2.6-.3 3.7-.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
     </div>}
     <input ref={fileRef} type="file" accept="image/*" hidden onChange={chooseImage}/>
     {!toolbarOpen&&<button type="button" className="editor-toolbar-show" title={toolbarLabelShow} aria-label={toolbarLabelShow} onPointerDown={e=>e.stopPropagation()} onClick={()=>setToolbarOpen(true)}>
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/></svg>
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
     </button>}
   </div>;
 }

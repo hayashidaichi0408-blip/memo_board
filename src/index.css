@@ -101,7 +101,7 @@ button{cursor:default}
 .card-menu>button{font-size:11px}
 
 /* v5.6 editor/resize fixes */
-.memo-card-body{box-sizing:border-box;height:calc(100% - 66px);display:flex;flex-direction:column;min-height:0;overflow:hidden;padding-bottom:14px}
+.memo-card-body{box-sizing:border-box;height:calc(100% - 76px);display:flex;flex-direction:column;min-height:0;overflow:hidden;padding-bottom:14px}
 .card-editor{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;height:100%}
 .rich-editor-wrap{position:relative;flex:1 1 auto;min-height:95px;overflow:hidden}
 .rich-editor{height:100%;min-height:95px;box-sizing:border-box;overflow:auto;line-height:inherit;flex:1 1 auto}
@@ -813,7 +813,7 @@ html[data-theme="dark"] .child-toolbar{border-bottom-color:#343d4e}
 @media (max-width: 680px) { .board-area > .desktop-sidebar-toggle { display: none !important; } }
 
 /* Card height is independent of text length; the editor scrolls inside the card. */
-.memo-card-body { min-height: 0 !important; height: calc(100% - 66px) !important; overflow: hidden !important; }
+.memo-card-body { min-height: 0 !important; height: calc(100% - 76px) !important; overflow: hidden !important; }
 .memo-card-body > .card-editor { min-height: 0 !important; height: 100%; flex: 1 1 0; overflow: hidden; }
 .card-editor .rich-editor-wrap { min-height: 0 !important; height: 0; flex: 1 1 0; overflow: hidden; }
 .card-editor .rich-editor { min-height: 0 !important; height: 100% !important; max-height: 100%; overflow-y: scroll !important; overflow-x: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; white-space: normal; overflow-wrap: anywhere; }
@@ -1107,3 +1107,8 @@ button{transition:transform .15s ease,box-shadow .2s ease,background-color .2s e
 .editor-toolbar-show{position:absolute;right:8px;bottom:8px;z-index:30;opacity:.75}
 .editor-toolbar-show:hover{opacity:1}
 html[data-theme="dark"] .editor-toolbar-toggle,html[data-theme="dark"] .editor-toolbar-show{background:rgba(30,38,52,.92)!important;color:#dbe3f0!important;border-color:#39465b!important}
+
+/* Small-memo closed: card shrinks, main memo area keeps its size */
+.memo-card .memo-card-body.is-shrunk{height:auto!important;overflow:visible!important}
+.memo-card-body.is-shrunk .card-editor{flex:0 0 auto;height:var(--main-h)}
+.child-toolbar{flex-wrap:wrap}

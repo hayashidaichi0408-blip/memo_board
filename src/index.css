@@ -1112,3 +1112,18 @@ html[data-theme="dark"] .editor-toolbar-toggle,html[data-theme="dark"] .editor-t
 .memo-card .memo-card-body.is-shrunk{height:auto!important;overflow:visible!important}
 .memo-card-body.is-shrunk .card-editor{flex:0 0 auto;height:var(--main-h)}
 .child-toolbar{flex-wrap:wrap}
+
+/* Templates + copy-from-shared */
+.template-modal{width:min(560px,92vw);max-height:88vh;overflow:auto;padding:22px;border-radius:20px;background:#fff;color:#20252d;box-shadow:0 24px 60px rgba(20,25,45,.28)}
+.template-modal h3{margin:0 0 4px}.template-note{margin:0 0 14px;color:#677084;font-size:.9rem}
+.template-list{display:grid;gap:10px;margin-bottom:14px}
+.template-item{display:grid;gap:3px;text-align:left;padding:14px 16px;border:1px solid #d8dde4;border-radius:14px;background:#fafbff;cursor:pointer;transition:transform .15s ease,box-shadow .2s ease,border-color .2s ease}
+.template-item:hover{transform:translateY(-2px);border-color:#6b89ff;box-shadow:0 10px 22px rgba(60,80,200,.14)}
+.template-item span{color:#677084;font-size:.88rem;line-height:1.5}
+html[data-theme="dark"] .template-modal{background:#182131;color:#e8edf5}
+html[data-theme="dark"] .template-item{background:#202a3b;border-color:#354157;color:#e8edf5}
+.public-viewer-copy{margin-left:auto;padding:7px 16px;border:0;border-radius:999px;background:var(--accent,#4c6fff);color:#fff;font-weight:700;cursor:pointer}
+.public-viewer-copy+.public-viewer-link{margin-left:0}
+
+/* Guest notice on the board must not take a row of the board grid (it pushed the whiteboard off-screen for guests) */
+.app-shell>.guest-board-notice{position:absolute;top:72px;left:16px;right:16px;width:fit-content;max-width:calc(100% - 32px);margin:0 auto;z-index:90;box-shadow:0 8px 22px rgba(30,35,60,.14)}

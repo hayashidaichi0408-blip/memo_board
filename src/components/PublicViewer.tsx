@@ -66,7 +66,11 @@ export function PublicViewer({ token }: { token: string }) {
         <span className="public-viewer-brand">VORTHINK</span>
         <strong className="public-viewer-title">{board.deckName || board.name}</strong>
         <span className="public-viewer-badge">閲覧専用</span>
-        <a className="public-viewer-link" href="/">Vorthinkを使ってみる</a>
+        <button type="button" className="public-viewer-copy" onClick={() => {
+          try { sessionStorage.setItem("vorthink-pending-copy-v1", JSON.stringify(slides)); } catch { /* storage unavailable */ }
+          window.location.hash = "#copy";
+        }}>このボードをコピーして使う</button>
+        <a className="public-viewer-link" href="/">Vorthinkとは</a>
       </header>
       <div
         className={`board-host board-bg-${board.backgroundPreset || "plain"}`}
